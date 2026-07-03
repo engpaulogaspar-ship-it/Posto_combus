@@ -1,126 +1,2604 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IAT - Sistema de Vistorias</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GAC - Gerenciamento de Áreas Contaminadas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-color: #003366;
+      --secondary-color: #0056b3;
+      --success-color: #28a745;
+      --warning-color: #ffc107;
+      --danger-color: #dc3545;
+      --info-color: #17a2b8;
+      --light-bg: #f8fafc;
+      --card-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+      --border-radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+      min-height: 100vh;
+      padding: 20px 10px;
+      color: #333;
+    }
+    .dashboard-container { max-width: 1200px; margin: 0 auto; }
     
-    <!-- Font Awesome via CDN (funciona offline após primeiro acesso) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Fallback local para Font Awesome (caso não tenha internet) -->
-    <style>
-        /* Fallback icons caso o CDN falhe */
-        .fallback-icon {
-            display: inline-block;
-            width: 24px;
-            height: 24px;
-            background: currentColor;
-            mask-size: contain;
-            -webkit-mask-size: contain;
-        }
-    </style>
-    
-    <link rel="stylesheet" href="style.css">
+    .dashboard-header {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      padding: 20px 30px;
+      border-radius: var(--border-radius);
+      margin-bottom: 25px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    .logo-img { height: 70px; background: white; padding: 5px; border-radius: 10px; object-fit: contain; }
+    .org-info { text-align: center; flex: 1; }
+    .org-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .org-department { font-size: 14px; opacity: 0.9; }
+    .report-title { font-size: 14px; background: rgba(255,255,255,0.15); padding: 6px 18px; border-radius: 20px; display: inline-block; margin-top: 5px; }
+
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 0;
+      position: relative;
+      overflow-x: auto;
+      gap: 3px;
+    }
+    .progress-steps::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 30px;
+      right: 30px;
+      height: 3px;
+      background: #ddd;
+      transform: translateY(-50%);
+      z-index: 0;
+    }
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+      cursor: pointer;
+      flex: 1;
+      min-width: 60px;
+    }
+    .step-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #e9ecef;
+      border: 3px solid #dee2e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: #6c757d;
+      transition: all 0.3s;
+    }
+    .step-item.active .step-circle {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      color: white;
+      box-shadow: 0 0 0 4px rgba(0,51,102,0.2);
+    }
+    .step-item.completed .step-circle {
+      background: var(--success-color);
+      border-color: var(--success-color);
+      color: white;
+    }
+    .step-item.completed .step-circle::after { content: '✓'; }
+    .step-item.completed .step-circle span { display: none; }
+    .step-label {
+      font-size: 9px;
+      font-weight: 600;
+      text-align: center;
+      margin-top: 4px;
+      color: #6c757d;
+      max-width: 80px;
+      line-height: 1.1;
+    }
+    .step-item.active .step-label { color: var(--primary-color); }
+    .step-item.completed .step-label { color: var(--success-color); }
+    .step-badge {
+      font-size: 7px;
+      padding: 1px 6px;
+      border-radius: 8px;
+      margin-top: 2px;
+    }
+    .step-item.editing .step-circle {
+      background: var(--warning-color);
+      border-color: var(--warning-color);
+      color: #333;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .dashboard-card {
+      background: white;
+      border-radius: var(--border-radius);
+      padding: 25px;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 25px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #f0f0f0;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .card-title { font-size: 20px; font-weight: 700; color: var(--primary-color); margin: 0; display: flex; align-items: center; gap: 10px; }
+    .card-subtitle { font-size: 13px; color: #666; }
+
+    .form-control {
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 10px 14px;
+      transition: all 0.3s;
+      font-size: 14px;
+    }
+    .form-control:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(0,51,102,0.1);
+    }
+    .form-group { margin-bottom: 18px; }
+    .form-label { font-weight: 600; color: #495057; margin-bottom: 6px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .radio-group { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+    .radio-option { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .radio-option input[type="radio"] { width: 18px; height: 18px; accent-color: var(--primary-color); cursor: pointer; }
+
+    .btn-step {
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s;
+    }
+    .btn-step:hover { transform: translateY(-2px); }
+    .btn-next { background: var(--success-color); color: white; }
+    .btn-next:hover { box-shadow: 0 4px 12px rgba(40,167,69,0.4); }
+    .btn-pdf-step { background: var(--danger-color); color: white; }
+    .btn-pdf-step:hover { box-shadow: 0 4px 12px rgba(220,53,69,0.4); }
+    .btn-back { background: #6c757d; color: white; }
+    .btn-back:hover { box-shadow: 0 4px 12px rgba(108,117,125,0.4); }
+    .btn-save { background: var(--info-color); color: white; }
+    .btn-save:hover { box-shadow: 0 4px 12px rgba(23,162,184,0.4); }
+    .btn-edit-step { background: var(--warning-color); color: #333; }
+    .btn-edit-step:hover { box-shadow: 0 4px 12px rgba(255,193,7,0.4); }
+    .btn-reprocess { background: #fd7e14; color: white; }
+    .btn-reprocess:hover { box-shadow: 0 4px 12px rgba(253,126,20,0.4); }
+
+    .btn-group-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 25px;
+      padding-top: 18px;
+      border-top: 2px solid #f0f0f0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-badge.pending { background: #fff3cd; color: #856404; }
+    .status-badge.done { background: #d4edda; color: #155724; }
+    .status-badge.in-progress { background: #cce5ff; color: #004085; }
+    .status-badge.editing { background: #ffe8cc; color: #7b4a00; }
+
+    .historico-item {
+      background: #f8f9fa;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border-left: 4px solid var(--primary-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .historico-item .badge-step {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 10px;
+      background: var(--primary-color);
+      color: white;
+      margin-right: 8px;
+    }
+    .historico-item .info { flex: 1; }
+    .historico-item .actions { display: flex; gap: 5px; }
+    .historico-item .actions button {
+      padding: 2px 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .decision.approved { background: #d4edda; color: #155724; padding: 2px 10px; border-radius: 10px; font-size: 11px; }
+    .decision.rejected { background: #f8d7da; color: #721c24; padding: 2px 10px; border-radius: 10px; font-size: 11px; }
+    .decision.pending { background: #fff3cd; color: #856404; padding: 2px 10px; border-radius: 10px; font-size: 11px; }
+
+    .user-bar {
+      position: fixed;
+      top: 15px;
+      right: 15px;
+      z-index: 100;
+      background: white;
+      padding: 6px 14px;
+      border-radius: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .user-bar button {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .user-bar button:hover { opacity: 0.9; }
+    .status-bar {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      color: white;
+      font-weight: 500;
+      display: none;
+      z-index: 1000;
+      animation: slideIn 0.3s ease;
+      max-width: 400px;
+    }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .modal-lista {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1500;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-card {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      width: 90%;
+      max-width: 800px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .gac-item {
+      border-bottom: 1px solid #eee;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .gac-item:last-child { border-bottom: none; }
+    .gac-actions button { margin-left: 6px; font-size: 12px; }
+    #authLocalModal {
+      position: fixed;
+      top:0; left:0;
+      width:100%; height:100%;
+      background:rgba(0,0,0,0.85);
+      z-index:2000;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    #authLocalModal .auth-box {
+      background:white;
+      border-radius:20px;
+      padding:30px;
+      width:350px;
+      text-align:center;
+    }
+    .hidden { display: none !important; }
+    .step-content { display: none; }
+    .step-content.active { display: block; }
+    .info-box {
+      background: #e8f4f8;
+      border-left: 4px solid var(--primary-color);
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .info-box strong { color: var(--primary-color); }
+    .btn-auto-number {
+      background: var(--success-color);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-auto-number:hover { opacity: 0.9; }
+    .analise-box {
+      background: #f0f7ff;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 12px;
+      border: 1px solid #cce5ff;
+    }
+    .analise-box .titulo {
+      font-weight: 700;
+      color: var(--primary-color);
+      font-size: 13px;
+    }
+    .analise-box .conteudo {
+      font-size: 12px;
+      color: #333;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+    .analise-box .encaminhamento {
+      font-size: 12px;
+      color: #0056b3;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+    .alert-warning-custom {
+      background: #fff3cd;
+      border: 1px solid #ffeeba;
+      color: #856404;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .campos-extra {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 10px;
+      border: 1px dashed #ced4da;
+    }
+    .subtemas-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    .subtema-card {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 15px;
+      border: 1px solid #e9ecef;
+    }
+    .subtema-card h6 {
+      color: var(--primary-color);
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .subtema-card .pergunta-item {
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .subtema-card .pergunta-item:last-child { border-bottom: none; }
+    .subtema-card .pergunta-item select {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #ced4da;
+      min-width: 80px;
+    }
+    .subtema-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 12px;
+      display: inline-block;
+    }
+    .subtema-status.baixo { background: #d4edda; color: #155724; }
+    .subtema-status.medio { background: #fff3cd; color: #856404; }
+    .subtema-status.alto { background: #f8d7da; color: #721c24; }
+    .resultado-box {
+      background: linear-gradient(135deg, #e8f4f8, #d4e8f0);
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 15px;
+      border: 2px solid var(--primary-color);
+    }
+    .resultado-box .label { font-weight: 700; color: var(--primary-color); font-size: 14px; }
+    .resultado-box .valor { font-size: 18px; font-weight: 700; }
+    .regras-box {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .regras-box ul { margin: 0; padding-left: 20px; font-size: 12px; }
+    .regras-box ul li { margin: 3px 0; }
+    .tabela-dados {
+      width: 100%;
+      font-size: 13px;
+      border-collapse: collapse;
+    }
+    .tabela-dados td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #eee;
+    }
+    .tabela-dados .label-col {
+      font-weight: 600;
+      color: var(--primary-color);
+      width: 40%;
+      background: #f8f9fa;
+    }
+    .tabela-dados .valor-col {
+      width: 60%;
+    }
+    .sub-etapa-status {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 12px;
+      display: inline-block;
+      margin-left: 10px;
+    }
+    .sub-etapa-status.aprovado { background: #d4edda; color: #155724; }
+    .sub-etapa-status.pendente { background: #fff3cd; color: #856404; }
+    .sub-etapa-status.nao-iniciado { background: #e9ecef; color: #6c757d; }
+    .sub-etapa-card {
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      background: #f8f9fa;
+    }
+    .sub-etapa-card .sub-titulo {
+      font-weight: 700;
+      color: var(--primary-color);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .sub-etapa-card .table td { vertical-align: middle; }
+    .sub-etapa-card .table select { font-size: 12px; padding: 2px 6px; }
+    .sub-etapa-nav-btn {
+      font-size: 11px;
+      padding: 4px 10px;
+      margin: 2px;
+      border-radius: 15px;
+      border: 1px solid #dee2e6;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sub-etapa-nav-btn:hover { background: #e9ecef; }
+    .sub-etapa-nav-btn.active { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .sub-etapa-nav-btn.aprovado { background: #d4edda; border-color: #28a745; }
+    .sub-etapa-nav-btn.pendente { background: #fff3cd; border-color: #ffc107; }
+    .recomendacao-box {
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 15px;
+      border: 2px solid;
+    }
+    .recomendacao-box.avancar { border-color: #28a745; background: #d4edda; }
+    .recomendacao-box.nao-avancar { border-color: #dc3545; background: #f8d7da; }
+    .recomendacao-box.analisar { border-color: #ffc107; background: #fff3cd; }
+    .recomendacao-box .recomendacao-titulo { font-weight: 700; font-size: 16px; }
+    .recomendacao-box .recomendacao-motivo { font-size: 13px; margin-top: 5px; }
+    @media (max-width: 768px) {
+      .subtemas-grid { grid-template-columns: 1fr; }
+      .progress-steps { gap: 2px; }
+      .step-label { font-size: 7px; max-width: 50px; }
+      .step-circle { width: 28px; height: 28px; font-size: 10px; }
+      .dashboard-header { flex-direction: column; text-align: center; }
+      .btn-group-actions { flex-direction: column; align-items: center; }
+      .btn-step { width: 100%; justify-content: center; }
+      .user-bar { font-size: 11px; padding: 4px 10px; }
+      .user-bar button { font-size: 10px; padding: 3px 8px; }
+      .historico-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .pergunta-item { flex-direction: column; align-items: flex-start !important; }
+      .tabela-dados td { display: block; width: 100% !important; border-bottom: none; padding: 3px 8px; }
+      .tabela-dados .label-col { background: transparent; font-weight: 700; padding-top: 8px; }
+      .tabela-dados .valor-col { padding-bottom: 8px; border-bottom: 1px solid #eee; }
+      .sub-etapa-card .table { font-size: 12px; }
+      .sub-etapa-card .table select { font-size: 10px; min-width: 60px; }
+    }
+  </style>
 </head>
 <body>
-    <div class="iat-system">
-        <!-- Header minimalista -->
-        <header class="iat-header">
-            <div class="header-content">
-                <div class="logo-container">
-                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23003366'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='white' font-family='Arial'%3EIAT%3C/text%3E%3C/svg%3E" 
-                         alt="IAT" 
-                         class="logo-fallback"
-                         onerror="this.style.display='none'">
-                </div>
-                <h1 class="iat-title">SISTEMA DE VISTORIAS TÉCNICAS</h1>
-                <div class="offline-badge" id="offlineBadge" style="display: none;">
-                    <i class="fas fa-wifi-slash"></i> Modo Offline
-                </div>
-            </div>
-        </header>
 
-        <!-- Cards de seleção - APENAS 2 BOTÕES -->
-        <main class="selection-container">
-            <div class="cards-grid">
-                <!-- Card 1: Relatório de Vistoria Técnica -->
-                <div class="select-card" onclick="abrirFormulario('formulario1.html')" role="button" tabindex="0">
-                    <div class="card-content">
-                        <div class="card-icon">
-                            <i class="fas fa-clipboard-check"></i>
-                        </div>
-                        <h2 class="card-title">RELATÓRIO DE VISTORIA TÉCNICA</h2>
-                        <p class="card-subtitle">Formulário completo para vistorias</p>
-                        <div class="card-features">
-                            <span class="feature"><i class="fas fa-check-circle"></i> Condicionantes</span>
-                            <span class="feature"><i class="fas fa-tasks"></i> Checklist</span>
-                            <span class="feature"><i class="fas fa-file-pdf"></i> PDF</span>
-                        </div>
-                    </div>
-                    <div class="card-footer">
-                        <span class="status-dot"></span>
-                        <span class="status-text">Disponível offline</span>
-                        <button class="btn-acessar" onclick="event.stopPropagation(); abrirFormulario('formulario1.html')">
-                            Acessar <i class="fas fa-arrow-right"></i>
-                        </button>
-                    </div>
-                </div>
+<!-- LOGIN -->
+<div id="authLocalModal">
+  <div class="auth-box">
+    <i class="fas fa-user-circle fa-3x mb-3" style="color: var(--primary-color);"></i>
+    <h4>GAC - Gerenciamento de Áreas Contaminadas</h4>
+    <p class="text-muted small">Sistema de Informação Técnica - 7 Etapas</p>
+    <input type="text" id="localUsername" class="form-control mb-3" placeholder="Seu nome" autocomplete="off">
+    <button class="btn btn-primary w-100" onclick="iniciarSessao()">Acessar</button>
+  </div>
+</div>
 
-                <!-- Card 2: Relatório de Vistoria - Subestação -->
-                <div class="select-card" onclick="abrirFormulario('formulario2.html')" role="button" tabindex="0">
-                    <div class="card-content">
-                        <div class="card-icon">
-                            <i class="fas fa-bolt"></i>
-                        </div>
-                        <h2 class="card-title">RELATÓRIO DE VISTORIA - SUBESTAÇÃO</h2>
-                        <p class="card-subtitle">Especializado para subestações</p>
-                        <div class="card-features">
-                            <span class="feature"><i class="fas fa-fingerprint"></i> Identificação</span>
-                            <span class="feature"><i class="fas fa-camera"></i> Fotos</span>
-                            <span class="feature"><i class="fas fa-file-pdf"></i> PDF ABNT</span>
-                        </div>
-                    </div>
-                    <div class="card-footer">
-                        <span class="status-dot"></span>
-                        <span class="status-text">Disponível offline</span>
-                        <button class="btn-acessar" onclick="event.stopPropagation(); abrirFormulario('formulario2.html')">
-                            Acessar <i class="fas fa-arrow-right"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
+<!-- USER BAR -->
+<div class="user-bar" id="userBar" style="display:none;">
+  <span id="userNameDisplay"><i class="fas fa-user"></i> </span>
+  <button onclick="location.reload()"><i class="fas fa-exchange-alt"></i> Trocar</button>
+  <button onclick="listarMeusGACs()"><i class="fas fa-folder-open"></i> Meus GACs</button>
+  <button onclick="novoProcesso()"><i class="fas fa-file"></i> Novo</button>
+</div>
 
-            <!-- Status do sistema (apenas informação) -->
-            <div class="system-status">
-                <div class="status-item">
-                    <i class="fas fa-database"></i>
-                    <span>Armazenamento local ativo</span>
-                </div>
-                <div class="status-item">
-                    <i class="fas fa-save"></i>
-                    <span>Auto-save a cada 30s</span>
-                </div>
-                <div class="status-item">
-                    <i class="fas fa-wifi-slash"></i>
-                    <span>Funciona sem internet</span>
-                </div>
-            </div>
-        </main>
-
-        <!-- Footer simples -->
-        <footer class="iat-footer">
-            <p>© 2024 Instituto Água e Terra - IAT</p>
-            <p class="footer-note">Todos os dados são salvos localmente no seu dispositivo</p>
-        </footer>
+<!-- MODAL LISTA -->
+<div id="listaModal" class="modal-lista">
+  <div class="modal-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4><i class="fas fa-tasks"></i> Meus Processos GAC</h4>
+      <button class="btn-close" onclick="fecharLista()"></button>
     </div>
+    <div id="listaContainer">Carregando...</div>
+  </div>
+</div>
 
-    <!-- Toast de notificação -->
-    <div id="statusToast" class="toast-notification">
-        <i class="fas fa-info-circle"></i>
-        <span id="toastMessage"></span>
+<!-- MAIN -->
+<div class="dashboard-container" id="mainForm" style="display:none;">
+
+  <!-- HEADER -->
+  <div class="dashboard-header">
+    <img src="https://upload.wikimedia.org/wikipedia/pt/b/ba/Logo_IAT_PR.png" alt="Logo IAT" class="logo-img" id="logoEsquerda">
+    <div class="org-info">
+      <div class="org-title">INSTITUTO ÁGUA E TERRA – IAT</div>
+      <div class="org-department">GERÊNCIA DE ÁREAS CONTAMINADAS</div>
+      <div class="report-title" id="reportTitle">INFORMAÇÃO TÉCNICA GAC - Nº <span id="processoNumeroDisplay">---</span></div>
     </div>
+    <img src="https://image2url.com/r2/default/images/1770223607016-99c57976-38bc-462d-aaac-01c87703b919.png" alt="Logo IAT" class="logo-img" id="logoDireita">
+  </div>
 
-    <script src="script.js"></script>
+  <!-- DADOS DO PROCESSO -->
+  <div class="dashboard-card">
+    <div class="card-header">
+      <h5 class="card-title"><i class="fas fa-info-circle"></i> DADOS DO PROCESSO</h5>
+      <span id="processoStatus" class="status-badge pending"><i class="fas fa-clock"></i> Em andamento</span>
+    </div>
+    <table class="tabela-dados">
+      <tr><td class="label-col">Nº do Processo:</td><td class="valor-col"><div class="d-flex gap-2"><input type="text" id="gac_numero" class="form-control" placeholder="Ex: 001" style="max-width:120px;"><span style="line-height:42px;">/<span id="anoDisplay"></span></span><button class="btn-auto-number" onclick="gerarProximoNumero()">Auto</button></div></td></tr>
+      <tr><td class="label-col">Razão Social / Proprietário:</td><td class="valor-col"><input type="text" id="gac_proprietario" class="form-control" placeholder="Nome ou razão social"></td></tr>
+      <tr><td class="label-col">CNPJ:</td><td class="valor-col"><input type="text" id="gac_cnpj" class="form-control" placeholder="XX.XXX.XXX/XXXX-XX"></td></tr>
+      <tr><td class="label-col">Endereço Completo:</td><td class="valor-col"><input type="text" id="gac_endereco" class="form-control" placeholder="Rua, número, bairro, CEP"></td></tr>
+      <tr><td class="label-col">Coordenadas Geográficas:</td><td class="valor-col"><input type="text" id="gac_coordenadas" class="form-control" placeholder="Latitude, Longitude"></td></tr>
+      <tr><td class="label-col">Contato (Telefone/Email):</td><td class="valor-col"><input type="text" id="gac_contato" class="form-control" placeholder="(XX) XXXX-XXXX / email@exemplo.com"></td></tr>
+      <tr><td class="label-col">Município / UF:</td><td class="valor-col"><div class="d-flex gap-2"><input type="text" id="gac_municipio" class="form-control" placeholder="Município" style="flex:2;"><input type="text" id="gac_uf" class="form-control" placeholder="UF" style="flex:1;max-width:70px;"></div></td></tr>
+      <tr><td class="label-col">Atividade Principal:</td><td class="valor-col"><input type="text" id="gac_atividade" class="form-control" placeholder="Ex: Posto de combustível"></td></tr>
+      <tr><td class="label-col">Licença Ambiental:</td><td class="valor-col"><input type="text" id="gac_licenca" class="form-control" placeholder="Nº da licença"></td></tr>
+      <tr><td class="label-col">Área Total do Terreno (m²):</td><td class="valor-col"><input type="text" id="gac_area_total" class="form-control" placeholder="Ex: 1500"></td></tr>
+      <tr><td class="label-col">Área Construída (m²):</td><td class="valor-col"><input type="text" id="gac_area_construida" class="form-control" placeholder="Ex: 350"></td></tr>
+      <tr><td class="label-col">Perímetro da Área (m):</td><td class="valor-col"><input type="text" id="gac_perimetro" class="form-control" placeholder="Ex: 200"></td></tr>
+      <tr><td class="label-col">Topografia do Terreno:</td><td class="valor-col"><input type="text" id="gac_topografia" class="form-control" placeholder="Plano, inclinado, etc."></td></tr>
+      <tr><td class="label-col">Uso do Solo Atual:</td><td class="valor-col"><input type="text" id="gac_uso_solo" class="form-control" placeholder="Residencial, comercial, industrial"></td></tr>
+      <tr><td class="label-col">Zoneamento Urbano:</td><td class="valor-col"><input type="text" id="gac_zoneamento" class="form-control" placeholder="Zona residencial, mista, etc."></td></tr>
+      <tr><td class="label-col">Matrícula do Imóvel:</td><td class="valor-col"><input type="text" id="gac_matricula" class="form-control" placeholder="Nº da matrícula no cartório"></td></tr>
+      <tr><td class="label-col">Responsável Técnico:</td><td class="valor-col"><input type="text" id="gac_rt" class="form-control" placeholder="Nome do RT"></td></tr>
+      <tr><td class="label-col">ART / RRT:</td><td class="valor-col"><input type="text" id="gac_art" class="form-control" placeholder="Nº da ART"></td></tr>
+      <tr><td class="label-col">Processo Originário:</td><td class="valor-col"><input type="text" id="gac_processo_orig" class="form-control" placeholder="Nº do processo original"></td></tr>
+    </table>
+  </div>
+
+  <!-- BARRA DE PROGRESSO -->
+  <div class="dashboard-card">
+    <div class="progress-steps" id="progressSteps"></div>
+  </div>
+
+  <!-- CONTEÚDO DA ETAPA -->
+  <div class="dashboard-card" id="stepContentContainer">
+    <div id="stepContent"></div>
+    <div class="btn-group-actions">
+      <button class="btn-step btn-back" onclick="etapaAnterior()" id="btnBack"><i class="fas fa-arrow-left"></i> Anterior</button>
+      <button class="btn-step btn-save" onclick="salvarProgresso()"><i class="fas fa-save"></i> Salvar</button>
+      <button class="btn-step btn-pdf-step" onclick="gerarPDFCompleto()"><i class="fas fa-file-pdf"></i> Gerar Informação Técnica</button>
+      <button class="btn-step btn-next" onclick="avancarEtapa()" id="btnNext"><i class="fas fa-arrow-right"></i> Concluir Etapa</button>
+    </div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="dashboard-card">
+    <div class="card-header">
+      <h5 class="card-title"><i class="fas fa-history"></i> HISTÓRICO DO PROCESSO</h5>
+      <span class="card-subtitle">Etapas concluídas - Clique em "Editar" para corrigir</span>
+    </div>
+    <div id="historicoContainer"><p class="text-muted">Nenhuma etapa concluída ainda.</p></div>
+  </div>
+
+  <div class="dashboard-footer text-center mt-3 text-muted" style="font-size:13px;">
+    <i class="fas fa-shield-alt"></i> Documento oficial - IAT - Gerência de Áreas Contaminadas
+  </div>
+</div>
+
+<div class="status-bar" id="statusBar"></div>
+
+<script>
+// ============================================================
+// ETAPA 1 - AVALIAÇÃO PRELIMINAR (COMPLETA - 97 ITENS)
+// ============================================================
+
+// Definição completa das sub-etapas com todos os itens e opções descritivas
+const SUB_ETAPAS = {
+  entorno: {
+    id: 'entorno',
+    nome: 'Avaliação do Entorno',
+    sigla: 'AE',
+    descricao: 'Identificação e caracterização de todos os elementos do entorno (raio de 500m).',
+    itens: [
+      { id: 'e1_entrevista', label: 'Entrevista no entorno', opcoes: ['Com funcionários e vizinhos, documentada', 'Realizada com lacunas', 'Não houve entrevista'] },
+      { id: 'e1_multitemporal', label: 'Análise multitemporal', opcoes: ['Presente, consistente, com fontes', 'Presente, inconsistente', 'Ausente'] },
+      { id: 'e1_atividades_poluidoras', label: 'Atividades poluidoras', opcoes: ['Presente, consistente, mapeado', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e1_receptores', label: 'Receptores no entorno', opcoes: ['Presente, consistente, mapeado', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e1_pocos_captacao', label: 'Poços de captação', opcoes: ['Presente, consistente, mapeado', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e1_rede_abastecimento', label: 'Rede de abastecimento', opcoes: ['Presente, consistente, mapeado', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e1_rios', label: 'Rios no entorno', opcoes: ['Presente, consistente, mapeado', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e1_nascentes', label: 'Nascentes no entorno', opcoes: ['Presente, consistente, mapeado', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e1_mapa', label: 'Mapa do entorno (500m)', opcoes: ['Adequado, com todos os elementos', 'Inadequado ou incompleto', 'Não apresentado'] },
+      { id: 'e1_registro_fotografico', label: 'Registro fotográfico', opcoes: ['Fotos com boa representação', 'Fotos de pouca representação', 'Não apresentado'] }
+    ]
+  },
+  empreendimento: {
+    id: 'empreendimento',
+    nome: 'Avaliação do Empreendimento',
+    sigla: 'AEmp',
+    descricao: 'Identificação e caracterização de todos os elementos dentro do empreendimento.',
+    itens: [
+      { id: 'e2_receptores', label: 'Receptores no local', opcoes: ['Presente consistente ou Não há', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e2_areas_fontes', label: 'Áreas fontes no local', opcoes: ['Presente consistente ou Não há', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e2_pocos_captacao_local', label: 'Poços de captação local', opcoes: ['Presente consistente ou Não há', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e2_rios_local', label: 'Rios no local', opcoes: ['Presente consistente ou Não há', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e2_nascentes_local', label: 'Nascentes no local', opcoes: ['Presente consistente ou Não há', 'Presente, inconsistente', 'Não mencionado'] },
+      { id: 'e2_planta_baixa', label: 'Planta baixa', opcoes: ['Adequada, todos os elementos', 'Inadequada ou incompleta', 'Não apresentada'] },
+      { id: 'e2_registro_fotografico_local', label: 'Registro fotográfico', opcoes: ['Fotos com boa representação', 'Fotos de pouca representação', 'Não apresentado'] },
+      { id: 'e2_ano_operacao', label: 'Ano de operação', opcoes: ['Menos de 5 anos', 'De 5 a 20 anos', 'Mais de 20 anos / Não mencionado'] },
+      { id: 'e2_bandeira_branca', label: 'Bandeira branca', opcoes: ['Nunca teve', 'Já teve', 'Não mencionado'] },
+      { id: 'e2_bandeira_atual', label: 'Bandeira atual', opcoes: ['Bandeira de rede', 'Bandeira branca', '-'] }
+    ]
+  },
+  fontes_desativadas: {
+    id: 'fontes_desativadas',
+    nome: 'Fontes Desativadas',
+    sigla: 'FD',
+    descricao: 'Caracterização de todas as fontes de contaminação que já foram desativadas.',
+    itens: [
+      { id: 'e3_entrevista_local', label: 'Entrevista no local', opcoes: ['Com funcionários, documentada', 'Realizada com lacunas', 'Não houve entrevista'] },
+      { id: 'e3_estudos_anteriores', label: 'Estudos anteriores', opcoes: ['Informado consistente', 'Estudo inconsistente', 'Não informado'] },
+      { id: 'e3_fonte_secundaria', label: 'Fonte secundária', opcoes: ['Informado consistente', 'Inconsistente / Não delimitada', 'Não informado'] },
+      { id: 'e3_sasc_preterito', label: 'SASC pretérito', opcoes: ['Fonte primária confirmada', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_respiros_preterito', label: 'Respiros pretérito', opcoes: ['Fonte primária identificada', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_linhas_preterito', label: 'Linhas pretérito', opcoes: ['Fonte primária identificada', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_bombas_preterito', label: 'Bombas pretérito', opcoes: ['Fonte primária identificada', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_csao_preterito', label: 'CSAO pretérito', opcoes: ['Fonte primária identificada', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_filtro_oleo', label: 'Filtro de óleo', opcoes: ['Fonte primária / Não há', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_troca_oleo', label: 'Troca de óleo', opcoes: ['Fonte primária / Não há', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_lavagem_veiculos', label: 'Lavagem de veículos', opcoes: ['Fonte primária / Não havia', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_deposito_produtos', label: 'Depósito de produtos', opcoes: ['Fonte primária / Não havia', 'Fonte suspeita', 'Fonte potencial / Não informado'] },
+      { id: 'e3_planta_fontes', label: 'Planta - fontes', opcoes: ['Informado consistente', 'Informado inconsistente', 'Não informado'] },
+      { id: 'e3_planta_areas', label: 'Planta - áreas', opcoes: ['Informado consistente', 'Informado inconsistente', 'Não informado'] },
+      { id: 'e3_registro_fotografico_fd', label: 'Registro fotográfico', opcoes: ['Fotos com boa representação', 'Fotos de pouca representação', 'Não apresentado'] }
+    ]
+  },
+  fontes_ativas: {
+    id: 'fontes_ativas',
+    nome: 'Fontes Ativas',
+    sigla: 'FA',
+    descricao: 'Caracterização de todas as fontes de contaminação atualmente em operação.',
+    itens: [
+      { id: 'e4_laudo_estanqueidade', label: 'Laudo de estanqueidade', opcoes: ['Apresentado e válido', 'Apresentado, vencido', 'Não apresentado'] },
+      { id: 'e4_ficha_vistoria', label: 'Ficha de vistoria', opcoes: ['Completa', 'Incompleta', 'Não apresentada'] },
+      { id: 'e4_sasc_ativo', label: 'SASC ativo', opcoes: ['Fonte primária', 'Fonte potencial', 'Fonte suspeita'] },
+      { id: 'e4_respiros_ativo', label: 'Respiros ativo', opcoes: ['Fonte primária', 'Fonte potencial', 'Fonte suspeita'] },
+      { id: 'e4_pista_abastecimento', label: 'Pista de abastecimento', opcoes: ['Rachaduras documentadas', 'Sem rachaduras', 'Não informado'] },
+      { id: 'e4_linhas_ativa', label: 'Linhas ativa', opcoes: ['Teste estanque', 'Fonte suspeita', 'Fonte primária / Não informado'] },
+      { id: 'e4_bombas_ativa', label: 'Bombas ativa', opcoes: ['Teste hidrostático', 'Fonte suspeita', 'Fonte primária / Não informado'] },
+      { id: 'e4_csao_pista', label: 'CSAO pista', opcoes: ['Fonte primária', 'Fonte potencial / suspeita', 'Não informado'] },
+      { id: 'e4_filtro_oleo_ativo', label: 'Filtro de óleo', opcoes: ['Fonte primária / potencial', 'Fonte suspeita', 'Não informado'] },
+      { id: 'e4_troca_oleo_ativo', label: 'Troca de óleo', opcoes: ['Fonte primária / potencial', 'Fonte suspeita', 'Não informado'] },
+      { id: 'e4_lavagem_veiculos_ativo', label: 'Lavagem de veículos', opcoes: ['Não há / potencial com fotos', 'Fonte suspeita', 'Não informado'] },
+      { id: 'e4_csao_lavagem', label: 'CSAO lavagem', opcoes: ['Fonte primária', 'Fonte potencial / suspeita', 'Não informado'] },
+      { id: 'e4_deposito_produtos_ativo', label: 'Depósito de produtos', opcoes: ['Fonte primária / potencial', 'Fonte suspeita', 'Não informado'] },
+      { id: 'e4_planta_fontes_ativo', label: 'Planta - fontes', opcoes: ['Especificou fontes', 'Não especificou', 'Não informado'] },
+      { id: 'e4_planta_areas_ativo', label: 'Planta - áreas', opcoes: ['Especificou áreas', 'Não especificou', 'Não informado'] },
+      { id: 'e4_registro_fotografico_fa', label: 'Registro fotográfico', opcoes: ['Boa representação', 'Pouca representação', 'Não apresentado'] }
+    ]
+  },
+  contaminacao_solo: {
+    id: 'contaminacao_solo',
+    nome: 'Contaminação do Solo',
+    sigla: 'CS',
+    descricao: 'Caracterização da contaminação do solo, incluindo fonte secundária e fase vapor.',
+    itens: [
+      { id: 'e5_metodo_sondagem', label: 'Método de sondagem', opcoes: ['Direct push com foto', 'Direct push sem foto / Manual', 'Manual / Trado'] },
+      { id: 'e5_mecanismo_id', label: 'Mecanismo ID', opcoes: ['Com aquecimento / Visual', 'Sem aquecimento', 'Não informado'] },
+      { id: 'e5_perfil_estratigrafico', label: 'Perfil estratigráfico', opcoes: ['Completo', 'Incompleto', 'Não informado'] },
+      { id: 'e5_varredura_vocs', label: 'Varredura VOCs', opcoes: ['Completo', 'Incompleto', 'Não realizado'] },
+      { id: 'e5_aquecimento_campo', label: 'Aquecimento em campo', opcoes: ['Completo', 'Incompleto', 'Não realizado'] },
+      { id: 'e5_luz_ultravioleta', label: 'Luz ultravioleta', opcoes: ['Completo', 'Incompleto', 'Não realizado'] },
+      { id: 'e5_perfil_poco_vapor', label: 'Perfil poço de vapor', opcoes: ['Completo', 'Incompleto', 'Não realizado'] },
+      { id: 'e5_caminhos_contaminantes', label: 'Caminhos contaminantes', opcoes: ['Porosidade com fotos', 'Porosidade sem fotos', 'Não identificada'] },
+      { id: 'e5_zona_armazenamento', label: 'Zona de armazenamento', opcoes: ['Identificada', 'Parcialmente', 'Não identificada'] },
+      { id: 'e5_fase_retida', label: 'Fase retida', opcoes: ['Delimitada com amostragem', 'Amostragem insuficiente', 'Não realizada'] },
+      { id: 'e5_fase_vapor', label: 'Fase vapor', opcoes: ['Delimitada com amostragem', 'Amostragem insuficiente', 'Não realizada'] },
+      { id: 'e5_concentracoes_vi', label: 'Concentrações VI', opcoes: ['Adequada', 'Inadequada', 'Não informado'] },
+      { id: 'e5_calculo_massa_fase_retida', label: 'Cálculo massa - fase retida', opcoes: ['Calculada (ID) / Não se aplica', '-', 'Não calculada (ID)'] },
+      { id: 'e5_calculo_massa_fase_vapor', label: 'Cálculo massa - fase vapor', opcoes: ['Calculada (ID) / Não se aplica', '-', 'Não calculada (ID)'] },
+      { id: 'e5_certificado_pid', label: 'Certificado PID', opcoes: ['Válido com foto', 'Válido sem foto', 'Não apresentado / Vencido'] },
+      { id: 'e5_planta_pocos_vapor', label: 'Planta - poços vapor', opcoes: ['Delimitada, georreferenciada', 'Não delimitada', 'Não apresentada'] },
+      { id: 'e5_planta_sondagens', label: 'Planta - sondagens', opcoes: ['Todas fontes investigadas', 'Nem todas', 'Não apresentada'] },
+      { id: 'e5_planta_fonte_secundaria', label: 'Planta - fonte secundária', opcoes: ['Delimitada', 'Não delimitada', 'Não informada'] },
+      { id: 'e5_secao_fonte_secundaria', label: 'Seção - fonte secundária', opcoes: ['Delimitada', 'Não delimitada', 'Não informada'] },
+      { id: 'e5_registro_fotografico_cs', label: 'Registro fotográfico', opcoes: ['Boa representação', 'Pouca representação', 'Não apresentado'] },
+      { id: 'e5_ccl_solo', label: 'CCL - Solo', opcoes: ['Completo', 'Incompleto', 'Não apresentado'] }
+    ]
+  },
+  contaminacao_agua: {
+    id: 'contaminacao_agua',
+    nome: 'Contaminação da Água',
+    sigla: 'CA',
+    descricao: 'Caracterização da contaminação da água subterrânea, incluindo pluma dissolvida e fase livre.',
+    itens: [
+      { id: 'e6_outorga_poco_captacao', label: 'Outorga poço captação', opcoes: ['Com outorga / Não há', 'Sem outorga', 'Não informado'] },
+      { id: 'e6_na_poco_captacao', label: 'NA - poço captação', opcoes: ['Informado', 'Não interceptado', 'Não informado'] },
+      { id: 'e6_na_poco_monitoramento', label: 'NA - poço monitoramento', opcoes: ['Informado', 'Não interceptado', 'Não informado'] },
+      { id: 'e6_perfil_pocos_desativados', label: 'Perfil - poços desativados', opcoes: ['Informado', '-', 'Não informado'] },
+      { id: 'e6_perfil_pocos_existentes', label: 'Perfil - poços existentes', opcoes: ['Informado', '-', 'Não informado'] },
+      { id: 'e6_perfil_poco_captacao', label: 'Perfil - poço captação', opcoes: ['Informado', '-', 'Não informado'] },
+      { id: 'e6_zona_fluxo_principal', label: 'Zona de fluxo principal', opcoes: ['Teste e descrição', 'Apenas um método', 'Não identificada'] },
+      { id: 'e6_porosidade', label: 'Porosidade', opcoes: ['Porosidade + NA', 'Apenas um', 'Nenhum / NA não interceptado'] },
+      { id: 'e6_parametros_estabilizacao', label: 'Parâmetros estabilização', opcoes: ['Com fotos', 'Sem fotos', 'Não apresentados / NA não interceptado'] },
+      { id: 'e6_metodo_amostragem', label: 'Método amostragem', opcoes: ['Baixa vazão com fotos', 'Baixa vazão sem fotos', 'Volume sem fotos / NA não interceptado'] },
+      { id: 'e6_fase_livre', label: 'Fase livre', opcoes: ['Há fase livre', 'Não há fase livre', 'Não informado'] },
+      { id: 'e6_poco_monitoramento_vi', label: 'Poço monitoramento - VI', opcoes: ['Com critério de seleção', '-', 'Sem critério / NA não interceptado'] },
+      { id: 'e6_poco_captacao_vi', label: 'Poço captação - VI', opcoes: ['Com critério de seleção', '-', 'Sem critério / NA não interceptado'] },
+      { id: 'e6_calculo_massa_dissolvida', label: 'Cálculo massa - dissolvida', opcoes: ['Calculada (ID) / Não se aplica', '-', 'Não calculada (ID)'] },
+      { id: 'e6_calculo_massa_fase_livre', label: 'Cálculo massa - fase livre', opcoes: ['Calculada (ID) / Não se aplica', '-', 'Não calculada (ID)'] },
+      { id: 'e6_planta_pocos_desativados', label: 'Planta - poços desativados', opcoes: ['Georreferenciada com elementos', 'Sem elementos', 'Não apresentada'] },
+      { id: 'e6_planta_pocos_existentes', label: 'Planta - poços existentes', opcoes: ['Georreferenciada com elementos', 'Sem elementos', 'Não apresentada'] },
+      { id: 'e6_planta_pocos_captacao', label: 'Planta - poços captação', opcoes: ['Georreferenciada com elementos', 'Sem elementos', 'Não apresentada / Não há'] },
+      { id: 'e6_planta_delimitacao_pluma', label: 'Planta - delimitação pluma', opcoes: ['Delimitada', 'Não delimitada', 'Não informada'] },
+      { id: 'e6_secao_delimitacao_pluma', label: 'Seção - delimitação pluma', opcoes: ['Delimitada', 'Não delimitada', 'Não informada'] },
+      { id: 'e6_registro_fotografico_ca', label: 'Registro fotográfico', opcoes: ['Boa representação', 'Pouca representação', 'Não apresentado'] }
+    ]
+  },
+  meio_fisico: {
+    id: 'meio_fisico',
+    nome: 'Meio Físico',
+    sigla: 'MF',
+    descricao: 'Caracterização do contexto geológico, hidrogeológico e hidrográfico da área.',
+    itens: [
+      { id: 'e7_contexto_hidrografico', label: 'Contexto hidrográfico', opcoes: ['Adequado, com mapa', 'Inadequado', 'Não apresentado'] },
+      { id: 'e7_contexto_hidrogeologico_mapa', label: 'Contexto hidrogeológico (mapa)', opcoes: ['Adequado, com mapa potenciométrico', 'Inadequado / NA não interceptado', 'Não apresentado'] },
+      { id: 'e7_contexto_hidrogeologico_secao', label: 'Contexto hidrogeológico (seção)', opcoes: ['Adequado, com seção', 'Inadequado / NA não interceptado', 'Não apresentado'] },
+      { id: 'e7_registro_fotografico_mf', label: 'Registro fotográfico', opcoes: ['Boa representação', 'Pouca representação', 'Não apresentado'] }
+    ]
+  }
+};
+
+// Mapeamento para identificar o grau de incerteza
+function getGrauIncerteza(item, valor) {
+  if (!valor) return null;
+  const idx = item.opcoes.indexOf(valor);
+  if (idx === 0) return 'Baixo';
+  if (idx === 1) return 'Médio';
+  if (idx === 2) return 'Alto';
+  return null;
+}
+
+// ============================================================
+// FUNÇÕES DE ANÁLISE DA ETAPA 1
+// ============================================================
+
+function analisarEtapa1(respostas) {
+  const resultados = {};
+  let totalItens = 0;
+  let baixo = 0, medio = 0, alto = 0;
+  let subEtapasAnalise = {};
+  
+  for (const key in SUB_ETAPAS) {
+    const sub = SUB_ETAPAS[key];
+    let subBaixo = 0, subMedio = 0, subAlto = 0;
+    let itensSub = [];
+    
+    for (const item of sub.itens) {
+      const valor = respostas[item.id] || '';
+      const grau = getGrauIncerteza(item, valor);
+      totalItens++;
+      if (grau === 'Baixo') { baixo++; subBaixo++; }
+      else if (grau === 'Médio') { medio++; subMedio++; }
+      else if (grau === 'Alto') { alto++; subAlto++; }
+      itensSub.push({ item, valor, grau });
+    }
+    
+    subEtapasAnalise[key] = {
+      nome: sub.nome,
+      sigla: sub.sigla,
+      total: sub.itens.length,
+      baixo: subBaixo,
+      medio: subMedio,
+      alto: subAlto,
+      itens: itensSub
+    };
+  }
+  
+  // Determinar recomendação
+  let recomendacao = '';
+  let motivo = '';
+  let avancar = false;
+  
+  // Critérios para avançar para Investigação Confirmatória:
+  // 1. Se houver qualquer item com grau ALTO -> Recomendar avançar (indica falta de informação)
+  // 2. Se mais de 30% dos itens estiverem com grau MÉDIO ou ALTO -> Recomendar avançar
+  // 3. Se houver itens específicos críticos com grau MÉDIO ou ALTO
+  const totalMedioAlto = medio + alto;
+  const percentualMedioAlto = totalItens > 0 ? (totalMedioAlto / totalItens) * 100 : 0;
+  
+  // Itens críticos que indicam necessidade de investigação
+  const itensCriticos = [
+    'e1_atividades_poluidoras', 'e1_receptores', 'e1_pocos_captacao',
+    'e2_receptores', 'e2_areas_fontes',
+    'e3_sasc_preterito', 'e3_fonte_secundaria',
+    'e4_laudo_estanqueidade', 'e4_sasc_ativo',
+    'e5_fase_retida', 'e5_fase_vapor', 'e5_concentracoes_vi',
+    'e6_fase_livre', 'e6_planta_delimitacao_pluma',
+    'e7_contexto_hidrogeologico_mapa'
+  ];
+  
+  let temItemCriticoAlto = false;
+  let itensCriticosPendentes = [];
+  
+  for (const key in SUB_ETAPAS) {
+    const sub = SUB_ETAPAS[key];
+    for (const item of sub.itens) {
+      if (itensCriticos.includes(item.id)) {
+        const valor = respostas[item.id] || '';
+        const grau = getGrauIncerteza(item, valor);
+        if (grau === 'Alto' || grau === 'Médio') {
+          temItemCriticoAlto = true;
+          itensCriticosPendentes.push({ item: item.label, grau });
+        }
+      }
+    }
+  }
+  
+  // Análise detalhada por sub-etapa
+  let subEtapasStatus = {};
+  for (const key in subEtapasAnalise) {
+    const s = subEtapasAnalise[key];
+    const percentualMedioAltoSub = s.total > 0 ? ((s.medio + s.alto) / s.total) * 100 : 0;
+    subEtapasStatus[key] = {
+      status: s.alto > 0 ? 'crítico' : (percentualMedioAltoSub > 30 ? 'atenção' : 'ok'),
+      percentualMedioAlto: percentualMedioAltoSub
+    };
+  }
+  
+  // Gerar recomendação
+  if (temItemCriticoAlto || percentualMedioAlto > 40) {
+    recomendacao = 'Avançar para Investigação Confirmatória';
+    avancar = true;
+    motivo = `Foram identificados ${itensCriticosPendentes.length} itens críticos com grau MÉDIO ou ALTO de incerteza, e ${percentualMedioAlto.toFixed(1)}% do total de itens apresentam incerteza MÉDIA ou ALTA. Estes dados indicam que há lacunas significativas de informação que justificam a realização de uma investigação mais aprofundada.`;
+    
+    if (itensCriticosPendentes.length > 0) {
+      motivo += `\n\nItens críticos pendentes: ${itensCriticosPendentes.map(i => `${i.item} (${i.grau})`).join('; ')}.`;
+    }
+  } else if (percentualMedioAlto > 15) {
+    recomendacao = 'Analisar com cautela antes de avançar';
+    avancar = false;
+    motivo = `Aproximadamente ${percentualMedioAlto.toFixed(1)}% dos itens avaliados apresentam grau MÉDIO de incerteza. Embora não haja indicadores críticos imediatos, recomenda-se uma análise mais detalhada dos dados antes de decidir pelo avanço para a Investigação Confirmatória.`;
+  } else {
+    recomendacao = 'Não avançar - dados consistentes';
+    avancar = false;
+    motivo = `A Avaliação Preliminar apresenta dados consistentes, com ${baixo} de ${totalItens} itens (${(baixo/totalItens*100).toFixed(1)}%) com grau BAIXO de incerteza. Não há indicadores significativos que justifiquem a realização de uma Investigação Confirmatória neste momento. Recomenda-se monitoramento periódico.`;
+  }
+  
+  return {
+    totalItens,
+    baixo,
+    medio,
+    alto,
+    percentualMedioAlto,
+    subEtapas: subEtapasAnalise,
+    subEtapasStatus,
+    recomendacao,
+    motivo,
+    avancar,
+    itensCriticosPendentes,
+    temItemCriticoAlto
+  };
+}
+
+// ============================================================
+// ESTADO
+// ============================================================
+let usuarioAtual = null;
+let gacsDoUsuario = {};
+let processoAtual = null;
+let etapaAtualIndex = 0;
+let modoEdicao = false;
+let etapaEditando = null;
+let subEtapaAtual = 'entorno';
+
+// ============================================================
+// AUXILIARES
+// ============================================================
+function getAnoCorrente() { return new Date().getFullYear(); }
+function getStorageKey() { return `gacs_${usuarioAtual}`; }
+
+function mostrarStatus(msg, tipo = 'success') {
+  const bar = document.getElementById('statusBar');
+  bar.textContent = msg;
+  bar.style.background = tipo === 'error' ? '#dc3545' : tipo === 'info' ? '#17a2b8' : '#28a745';
+  bar.style.display = 'block';
+  clearTimeout(bar._timeout);
+  bar._timeout = setTimeout(() => bar.style.display = 'none', 4000);
+}
+
+// ============================================================
+// NÚMERO DO PROCESSO
+// ============================================================
+function gerarProximoNumero() {
+  if (!usuarioAtual) { mostrarStatus('Usuário não identificado!', 'error'); return; }
+  const key = getStorageKey();
+  const dados = localStorage.getItem(key);
+  const gacs = dados ? JSON.parse(dados) : {};
+  const numeros = [];
+  const ano = getAnoCorrente();
+  for (const id in gacs) {
+    const parts = id.split('_');
+    if (parts.length === 2) {
+      const n = parseInt(parts[0]);
+      const a = parseInt(parts[1]);
+      if (!isNaN(n) && a === ano) numeros.push(n);
+    }
+  }
+  let prox = 1;
+  numeros.sort((a,b)=>a-b);
+  for (let n of numeros) { if (n > prox) break; if (n === prox) prox++; }
+  document.getElementById('gac_numero').value = prox.toString().padStart(3,'0');
+  document.getElementById('anoDisplay').textContent = ano;
+  atualizarTitulo();
+  mostrarStatus(`Número ${prox.toString().padStart(3,'0')}/${ano} gerado!`, 'success');
+}
+
+function atualizarTitulo() {
+  const num = document.getElementById('gac_numero').value.trim();
+  const ano = getAnoCorrente();
+  document.getElementById('anoDisplay').textContent = ano;
+  document.getElementById('processoNumeroDisplay').textContent = num ? `${num}/${ano}` : '---';
+  document.getElementById('reportTitle').innerHTML = `INFORMAÇÃO TÉCNICA GAC - Nº ${num ? `${num}/${ano}` : '---'}`;
+}
+
+// ============================================================
+// FUNÇÕES DA ETAPA 1
+// ============================================================
+
+function verificarSubEtapa(subEtapaKey, respostas) {
+  const subEtapa = SUB_ETAPAS[subEtapaKey];
+  if (!subEtapa) return { aprovado: false, pendentes: [] };
+  
+  const pendentes = [];
+  for (const item of subEtapa.itens) {
+    const valor = respostas[item.id] || '';
+    if (!valor) {
+      pendentes.push(item.label);
+    }
+  }
+  return { aprovado: pendentes.length === 0, pendentes };
+}
+
+function getStatusSubEtapa(subEtapaKey, respostas) {
+  const result = verificarSubEtapa(subEtapaKey, respostas);
+  if (result.aprovado) return 'aprovado';
+  
+  const subEtapa = SUB_ETAPAS[subEtapaKey];
+  let algumRespondido = false;
+  for (const item of subEtapa.itens) {
+    if (respostas[item.id]) { algumRespondido = true; break; }
+  }
+  
+  return algumRespondido ? 'pendente' : 'nao-iniciado';
+}
+
+function verificarTodasSubEtapas(respostas) {
+  const resultados = {};
+  let todasAprovadas = true;
+  const subEtapasPendentes = [];
+  
+  for (const key in SUB_ETAPAS) {
+    const result = verificarSubEtapa(key, respostas);
+    resultados[key] = result;
+    if (!result.aprovado) {
+      todasAprovadas = false;
+      subEtapasPendentes.push(key);
+    }
+  }
+  
+  return { todasAprovadas, resultados, subEtapasPendentes };
+}
+
+// ============================================================
+// ETAPAS DO SISTEMA
+// ============================================================
+
+const ETAPA1 = {
+  id: 1,
+  nome: 'Avaliação Preliminar',
+  sigla: 'AP',
+  descricao: 'Avaliação completa do passivo ambiental, composta por 7 sub-etapas com 97 itens no total.',
+  renderizar: function(respostas, isEditing) {
+    let html = `
+      <div class="card-header">
+        <h5 class="card-title"><i class="fas fa-step-forward"></i> 1. Avaliação Preliminar</h5>
+        <span class="status-badge ${isEditing ? 'editing' : 'in-progress'}">
+          ${isEditing ? '<i class="fas fa-edit"></i> EDITANDO' : '<i class="fas fa-spinner"></i> Em andamento'}
+        </span>
+      </div>
+      <div class="info-box">
+        <strong><i class="fas fa-info-circle"></i> ${this.descricao}</strong><br>
+        <small class="text-muted">Preencha todas as sub-etapas para gerar uma análise e recomendação sobre o avanço do processo.</small>
+      </div>
+    `;
+    
+    // Navegação entre sub-etapas
+    html += `<div class="d-flex flex-wrap gap-1 mb-3">`;
+    const subEtapasKeys = Object.keys(SUB_ETAPAS);
+    for (const key of subEtapasKeys) {
+      const sub = SUB_ETAPAS[key];
+      const status = getStatusSubEtapa(key, respostas);
+      const isActive = subEtapaAtual === key;
+      const statusIcon = status === 'aprovado' ? '✅' : status === 'pendente' ? '⚠️' : '⏳';
+      const btnClass = isActive ? 'active' : (status === 'aprovado' ? 'aprovado' : '');
+      html += `<button class="sub-etapa-nav-btn ${btnClass}" onclick="mudarSubEtapa('${key}')">
+        ${statusIcon} ${sub.sigla}
+      </button>`;
+    }
+    html += `</div>`;
+    
+    // Conteúdo da sub-etapa atual
+    const subAtual = SUB_ETAPAS[subEtapaAtual];
+    if (subAtual) {
+      const status = getStatusSubEtapa(subEtapaAtual, respostas);
+      const statusLabel = status === 'aprovado' ? '✅ APROVADO' : status === 'pendente' ? '⚠️ PENDENTE' : '⏳ NÃO INICIADO';
+      const statusClass = status === 'aprovado' ? 'aprovado' : status === 'pendente' ? 'pendente' : 'nao-iniciado';
+      
+      const totalItens = subAtual.itens.length;
+      const respondidos = subAtual.itens.filter(item => respostas[item.id]).length;
+      
+      html += `
+        <div class="sub-etapa-card">
+          <div class="sub-titulo">
+            ${subAtual.sigla} - ${subAtual.nome}
+            <span class="sub-etapa-status ${statusClass}">${statusLabel}</span>
+            <span class="badge bg-secondary ms-2">${respondidos}/${totalItens} respondidos</span>
+          </div>
+          <div class="info-box mb-2"><small>${subAtual.descricao}</small></div>
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover table-sm">
+              <thead class="table-primary">
+                <tr><th style="width:5%;">#</th><th style="width:45%;">Item</th><th style="width:50%;">Resposta</th></tr>
+              </thead>
+              <tbody>
+      `;
+      
+      subAtual.itens.forEach((item, idx) => {
+        const val = respostas[item.id] || '';
+        const grau = getGrauIncerteza(item, val);
+        
+        let rowClass = '';
+        if (grau === 'Baixo') rowClass = 'table-success';
+        else if (grau === 'Médio') rowClass = 'table-warning';
+        else if (grau === 'Alto') rowClass = 'table-danger';
+        
+        html += `<tr class="${rowClass}">
+          <td>${idx + 1}</td>
+          <td>${item.label}</td>
+          <td>
+            <select id="resp_${item.id}" class="form-select form-select-sm" onchange="salvarRespostaSubEtapa('${item.id}', this.value)">
+              <option value="">Selecione...</option>
+      `;
+        
+        item.opcoes.forEach(op => {
+          const selected = val === op ? 'selected' : '';
+          html += `<option value="${op}" ${selected}>${op}</option>`;
+        });
+        
+        html += `</select></td></tr>`;
+      });
+      
+      html += `</tbody></table></div>`;
+      
+      // Status da sub-etapa
+      const result = verificarSubEtapa(subEtapaAtual, respostas);
+      if (result.pendentes.length > 0 && result.pendentes.length < totalItens) {
+        html += `
+          <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i> 
+            <strong>Sub-etapa incompleta!</strong> Os seguintes itens precisam ser respondidos: 
+            ${result.pendentes.map(p => `<strong>${p}</strong>`).join('; ')}
+          </div>
+        `;
+      } else if (result.aprovado && respondidos > 0) {
+        html += `
+          <div class="alert alert-success">
+            <i class="fas fa-check-circle"></i> 
+            <strong>Sub-etapa concluída!</strong> Todos os ${totalItens} itens foram respondidos.
+          </div>
+        `;
+      }
+    }
+    
+    // Análise da Etapa 1 (se todos os itens foram respondidos)
+    let todosRespondidos = true;
+    for (const key in SUB_ETAPAS) {
+      const sub = SUB_ETAPAS[key];
+      let algumRespondido = false;
+      for (const item of sub.itens) {
+        if (!respostas[item.id]) { algumRespondido = false; break; }
+        algumRespondido = true;
+      }
+      if (!algumRespondido) { todosRespondidos = false; break; }
+    }
+    
+    if (todosRespondidos) {
+      const analise = analisarEtapa1(respostas);
+      
+      html += `
+        <div class="resultado-box mt-3">
+          <div class="row">
+            <div class="col-md-3">
+              <div class="label">Total de Itens</div>
+              <div class="valor" style="font-size:16px;">${analise.totalItens}</div>
+            </div>
+            <div class="col-md-3">
+              <div class="label">Baixa Incerteza</div>
+              <div class="valor text-success" style="font-size:16px;">${analise.baixo}</div>
+            </div>
+            <div class="col-md-3">
+              <div class="label">Média Incerteza</div>
+              <div class="valor text-warning" style="font-size:16px;">${analise.medio}</div>
+            </div>
+            <div class="col-md-3">
+              <div class="label">Alta Incerteza</div>
+              <div class="valor text-danger" style="font-size:16px;">${analise.alto}</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="recomendacao-box ${analise.avancar ? 'avancar' : (analise.percentualMedioAlto > 15 ? 'analisar' : 'nao-avancar')}">
+          <div class="recomendacao-titulo">
+            ${analise.avancar ? '✅ RECOMENDAÇÃO: AVANÇAR PARA INVESTIGAÇÃO CONFIRMATÓRIA' : 
+              (analise.percentualMedioAlto > 15 ? '⚠️ RECOMENDAÇÃO: ANALISAR COM CAUTELA' : 
+              'ℹ️ RECOMENDAÇÃO: NÃO AVANÇAR - DADOS CONSISTENTES')}
+          </div>
+          <div class="recomendacao-motivo">
+            ${analise.motivo.replace(/\n/g, '<br>')}
+          </div>
+          ${analise.itensCriticosPendentes.length > 0 ? `
+            <div class="mt-2">
+              <strong>Itens críticos pendentes:</strong><br>
+              ${analise.itensCriticosPendentes.map(i => `• ${i.item} (${i.grau})`).join('<br>')}
+            </div>
+          ` : ''}
+          <div class="mt-2">
+            <small><strong>Percentual de itens com incerteza MÉDIA ou ALTA:</strong> ${analise.percentualMedioAlto.toFixed(1)}%</small>
+          </div>
+        </div>
+      `;
+    }
+    
+    return html;
+  },
+  
+  processar: function(respostas) {
+    const analise = analisarEtapa1(respostas);
+    
+    let conclusao = '';
+    let encaminhamento = '';
+    let classificacao = '';
+    let proxEtapa = null;
+    
+    if (analise.avancar) {
+      conclusao = `A Avaliação Preliminar foi concluída. Foram analisados ${analise.totalItens} itens, dos quais ${analise.baixo} apresentam grau BAIXO, ${analise.medio} grau MÉDIO e ${analise.alto} grau ALTO de incerteza. Identificou-se ${analise.itensCriticosPendentes.length} itens críticos com grau MÉDIO ou ALTO. O percentual de itens com incerteza MÉDIA ou ALTA é de ${analise.percentualMedioAlto.toFixed(1)}%.`;
+      encaminhamento = 'Recomenda-se o avanço para a Etapa 2 - Investigação Confirmatória para aprofundar a investigação nos pontos com incerteza elevada.';
+      classificacao = 'Recomenda Avançar';
+      proxEtapa = 2;
+    } else if (analise.percentualMedioAlto > 15) {
+      conclusao = `A Avaliação Preliminar foi concluída. Foram analisados ${analise.totalItens} itens, com ${analise.percentualMedioAlto.toFixed(1)}% de incerteza MÉDIA. Embora não haja indicadores críticos imediatos, há itens que merecem atenção.`;
+      encaminhamento = 'Recomenda-se uma análise mais detalhada dos dados antes de decidir pelo avanço para a Investigação Confirmatória.';
+      classificacao = 'Analisar com Cautela';
+      proxEtapa = null;
+    } else {
+      conclusao = `A Avaliação Preliminar foi concluída com dados consistentes. ${analise.baixo} de ${analise.totalItens} itens (${(analise.baixo/analise.totalItens*100).toFixed(1)}%) apresentam grau BAIXO de incerteza. Não há indicadores significativos de contaminação que justifiquem uma investigação aprofundada.`;
+      encaminhamento = 'Recomenda-se monitoramento periódico da área e reavaliação em caso de mudança de uso ou atividade.';
+      classificacao = 'Não Avançar';
+      proxEtapa = null;
+    }
+    
+    return {
+      classificacao,
+      nome: classificacao,
+      justificativa: analise.motivo,
+      conclusao,
+      encaminhamento,
+      proxEtapa,
+      status: 'concluido',
+      analise: analise
+    };
+  }
+};
+
+// ============================================================
+// ETAPAS 2 a 7 (mantidas do sistema original)
+// ============================================================
+const ETAPAS_RESTANTES = [
+  {
+    id: 2,
+    nome: 'Investigação Confirmatória',
+    sigla: 'IC',
+    descricao: 'Amostragem de solo, água subterrânea, ar, etc.',
+    perguntas: [
+      { id: 'conc_vi', label: 'Concentração da substância igual ou acima do Valor de Investigação (VI)?', opcoes: ['Sim', 'Não'] },
+      { id: 'fase_livre', label: 'Há presença de fase livre (NAPL)?', opcoes: ['Sim', 'Não'] }
+    ],
+    decisao: {
+      campo: 'conc_vi',
+      sim: { prox: 3, class: 'ACI', msg: 'Área Contaminada sob Investigação - ACI' },
+      nao: {
+        campo2: 'fase_livre',
+        sim: { prox: 3, class: 'ACR', msg: 'Área Contaminada com Risco Confirmado - ACR' },
+        nao: { prox: null, class: 'AP', msg: 'Área com Potencial de Contaminação - AP. Processo encerrado.' }
+      }
+    },
+    camposExtras: [
+      { id: 'substancias', label: 'Substância(s) detectada(s)', placeholder: 'Ex: Benzeno, Tolueno' },
+      { id: 'concentracao', label: 'Concentração máxima detectada', placeholder: 'Ex: 0,5 mg/kg' }
+    ]
+  },
+  {
+    id: 3,
+    nome: 'Investigação Detalhada',
+    sigla: 'ID',
+    descricao: 'Mapeamento espacial da pluma, caracterização hidrogeológica.',
+    perguntas: [],
+    decisao: {
+      auto: { prox: 4, class: 'ACI', msg: 'Área Contaminada sob Investigação - ACI' }
+    },
+    camposExtras: [
+      { id: 'pluma', label: 'Extensão da pluma (m²)', placeholder: 'Ex: 2500' },
+      { id: 'aquifero', label: 'Profundidade do aquífero (m)', placeholder: 'Ex: 12' }
+    ]
+  },
+  {
+    id: 4,
+    nome: 'Avaliação de Risco à Saúde Humana',
+    sigla: 'ARSH',
+    descricao: 'Comparação com CMAs (Concentrações Máximas Aceitáveis)',
+    perguntas: [
+      { id: 'acima_cma', label: 'Concentrações estão acima das CMAs?', opcoes: ['Sim', 'Não'] }
+    ],
+    decisao: {
+      campo: 'acima_cma',
+      sim: { prox: 5, class: 'ACR', msg: 'Área Contaminada com Risco Confirmado - ACR' },
+      nao: { prox: 6, class: 'AME', msg: 'Área em Processo de Monitoramento para Encerramento - AME' }
+    },
+    camposExtras: []
+  },
+  {
+    id: 5,
+    nome: 'Plano de Intervenção',
+    sigla: 'PI',
+    descricao: 'Execução do Plano de Intervenção',
+    perguntas: [
+      { id: 'objetivos', label: 'Objetivos da intervenção foram atingidos?', opcoes: ['Sim', 'Não'] }
+    ],
+    decisao: {
+      campo: 'objetivos',
+      sim: { prox: 6, class: 'AME', msg: 'Área em Processo de Monitoramento para Encerramento - AME' },
+      nao: { prox: 5, class: 'ACI', msg: 'Revisar e executar novamente.' }
+    },
+    camposExtras: [
+      { id: 'tecnologia', label: 'Tecnologia de remediação adotada', placeholder: 'Ex: Biorremediação' }
+    ]
+  },
+  {
+    id: 6,
+    nome: 'Monitoramento',
+    sigla: 'MON',
+    descricao: 'Monitoramento pós-intervenção para verificar eficácia.',
+    perguntas: [
+      { id: 'risco_aceitavel', label: 'Nível de risco se mantém dentro de limites aceitáveis?', opcoes: ['Sim', 'Não'] }
+    ],
+    decisao: {
+      campo: 'risco_aceitavel',
+      sim: { prox: 7, class: 'AR', msg: 'Área Reabilitada para Uso Declarado - AR' },
+      nao: { prox: 5, class: 'ACI', msg: 'Retornar para ajustes na intervenção.' }
+    },
+    camposExtras: []
+  },
+  {
+    id: 7,
+    nome: 'Monitoramento de Medidas de Engenharia',
+    sigla: 'MME',
+    descricao: 'Monitoramento de medidas de engenharia e controle institucional.',
+    perguntas: [],
+    decisao: {
+      auto: { prox: null, class: 'AR', msg: 'Área Reabilitada - AR. Processo concluído!' }
+    },
+    camposExtras: []
+  }
+];
+
+// ============================================================
+// FUNÇÕES DE RENDERIZAÇÃO
+// ============================================================
+function renderizarProgresso() {
+  const container = document.getElementById('progressSteps');
+  container.innerHTML = '';
+  const todasEtapas = [ETAPA1, ...ETAPAS_RESTANTES];
+  todasEtapas.forEach((etapa, idx) => {
+    const div = document.createElement('div');
+    div.className = `step-item ${idx === etapaAtualIndex ? 'active' : ''}`;
+    const concluida = processoAtual && processoAtual.historico && processoAtual.historico.some(h => h.etapaId === etapa.id);
+    if (concluida) div.classList.add('completed');
+    if (modoEdicao && etapaEditando === etapa.id) div.classList.add('editing');
+    div.setAttribute('data-index', idx);
+    div.onclick = function() { if (idx <= etapaAtualIndex || modoEdicao) irParaEtapa(idx); };
+    const circle = document.createElement('div');
+    circle.className = 'step-circle';
+    circle.innerHTML = `<span>${etapa.id}</span>`;
+    div.appendChild(circle);
+    const label = document.createElement('div');
+    label.className = 'step-label';
+    label.textContent = etapa.nome;
+    div.appendChild(label);
+    const badge = document.createElement('div');
+    badge.className = `step-badge ${idx === etapaAtualIndex ? 'bg-primary text-white' : 'bg-secondary text-white'}`;
+    badge.textContent = etapa.sigla;
+    div.appendChild(badge);
+    container.appendChild(div);
+  });
+}
+
+function getEtapaAtual() {
+  if (etapaAtualIndex === 0) return ETAPA1;
+  return ETAPAS_RESTANTES[etapaAtualIndex - 1] || ETAPAS_RESTANTES[0];
+}
+
+function getTotalEtapas() {
+  return 1 + ETAPAS_RESTANTES.length;
+}
+
+function mudarSubEtapa(key) {
+  subEtapaAtual = key;
+  renderizarEtapa();
+}
+
+function salvarRespostaSubEtapa(campo, valor) {
+  if (!processoAtual) {
+    mostrarStatus('Crie ou carregue um processo primeiro!', 'error');
+    return;
+  }
+  if (!processoAtual.dados) processoAtual.dados = {};
+  processoAtual.dados[campo] = valor;
+  renderizarEtapa();
+  mostrarStatus(`Resposta registrada`, 'info');
+}
+
+function renderizarEtapa() {
+  const etapa = getEtapaAtual();
+  if (!etapa) return;
+  const container = document.getElementById('stepContent');
+  const concluida = processoAtual && processoAtual.historico && processoAtual.historico.some(h => h.etapaId === etapa.id);
+  
+  const respostas = processoAtual?.dados || {};
+  const isEditing = modoEdicao && etapaEditando === etapa.id;
+  
+  if (etapa.id === 1) {
+    const html = ETAPA1.renderizar(respostas, isEditing);
+    container.innerHTML = html;
+    
+    document.getElementById('btnBack').style.display = etapaAtualIndex > 0 ? 'inline-flex' : 'none';
+    
+    if (isEditing) {
+      document.getElementById('btnNext').style.display = 'inline-flex';
+      document.getElementById('btnNext').textContent = '🔄 Reprocessar Etapa';
+      document.getElementById('btnNext').className = 'btn-step btn-reprocess';
+      document.getElementById('btnNext').onclick = function() { reprocessarEtapa(); };
+    } else if (concluida) {
+      document.getElementById('btnNext').style.display = 'none';
+    } else {
+      document.getElementById('btnNext').style.display = 'inline-flex';
+      document.getElementById('btnNext').textContent = 'Concluir Etapa →';
+      document.getElementById('btnNext').className = 'btn-step btn-next';
+      document.getElementById('btnNext').onclick = function() { avancarEtapa(); };
+    }
+    
+    renderizarProgresso();
+    return;
+  }
+  
+  // Etapas 2 a 7
+  let html = `
+    <div class="card-header">
+      <h5 class="card-title"><i class="fas fa-step-forward"></i> ${etapa.id}. ${etapa.nome}</h5>
+      <span class="status-badge ${isEditing ? 'editing' : concluida ? 'done' : 'in-progress'}">
+        ${isEditing ? '<i class="fas fa-edit"></i> EDITANDO' : concluida ? '<i class="fas fa-check-circle"></i> Concluída' : '<i class="fas fa-spinner"></i> Em andamento'}
+      </span>
+    </div>
+    <div class="info-box"><strong><i class="fas fa-info-circle"></i> ${etapa.descricao}</strong></div>
+  `;
+  
+  if (isEditing) {
+    html += `
+      <div class="alert-warning-custom">
+        <i class="fas fa-exclamation-triangle"></i> <strong>Modo de Edição</strong> - Altere as respostas e clique em <strong>"Reprocessar Etapa"</strong>.
+      </div>
+    `;
+  }
+  
+  if (concluida && !isEditing) {
+    const hist = processoAtual.historico.find(h => h.etapaId === etapa.id);
+    html += `
+      <div class="alert alert-success">
+        <strong>✓ Etapa concluída em ${hist?.data || 'data não registrada'}</strong><br>
+        <strong>Classificação:</strong> ${hist?.classificacao || 'N/A'}<br>
+        <strong>Decisão:</strong> ${hist?.mensagem || 'N/A'}
+      </div>
+    `;
+    container.innerHTML = html;
+    document.getElementById('btnBack').style.display = etapaAtualIndex > 0 ? 'inline-flex' : 'none';
+    document.getElementById('btnNext').style.display = 'none';
+    return;
+  }
+  
+  const podeEditar = !concluida || isEditing;
+  if (etapa.perguntas && etapa.perguntas.length > 0) {
+    html += `<div class="form-group"><label class="form-label"><i class="fas fa-question-circle"></i> Responda:</label></div>`;
+    etapa.perguntas.forEach(p => {
+      const respAtual = respostas[p.id] || '';
+      html += `<div class="form-group"><label class="form-label">${p.label}</label><div class="radio-group" id="grupo_${p.id}">`;
+      p.opcoes.forEach(op => {
+        const checked = (respAtual === op) ? 'checked' : '';
+        const disabled = (!podeEditar) ? 'disabled' : '';
+        html += `<div class="radio-option">
+          <input type="radio" name="${p.id}" value="${op}" ${checked} ${disabled} onchange="marcarResposta('${p.id}','${op}')"> 
+          <label>${op}</label>
+        </div>`;
+      });
+      html += `</div></div>`;
+    });
+  } else {
+    html += `<div class="alert alert-info"><i class="fas fa-info-circle"></i> Esta etapa não requer perguntas. Clique em "Avançar Etapa" para prosseguir.</div>`;
+  }
+  
+  if (etapa.camposExtras && etapa.camposExtras.length > 0) {
+    html += `<div class="campos-extra"><label class="form-label"><i class="fas fa-clipboard-list"></i> Informações Complementares:</label>`;
+    etapa.camposExtras.forEach(campo => {
+      const val = processoAtual?.dados?.[campo.id] || '';
+      html += `<div class="form-group"><label class="form-label">${campo.label}:</label>
+        <input type="text" id="campo_${campo.id}" class="form-control" placeholder="${campo.placeholder || ''}" value="${val}" ${!podeEditar ? 'disabled' : ''} onchange="salvarCampoExtra('${campo.id}', this.value)"></div>`;
+    });
+    html += `</div>`;
+  }
+  
+  container.innerHTML = html;
+  
+  document.getElementById('btnBack').style.display = etapaAtualIndex > 0 ? 'inline-flex' : 'none';
+  
+  if (isEditing) {
+    document.getElementById('btnNext').style.display = 'inline-flex';
+    document.getElementById('btnNext').textContent = '🔄 Reprocessar Etapa';
+    document.getElementById('btnNext').className = 'btn-step btn-reprocess';
+    document.getElementById('btnNext').onclick = function() { reprocessarEtapa(); };
+  } else if (concluida) {
+    document.getElementById('btnNext').style.display = 'none';
+  } else {
+    document.getElementById('btnNext').style.display = 'inline-flex';
+    document.getElementById('btnNext').textContent = 'Avançar Etapa →';
+    document.getElementById('btnNext').className = 'btn-step btn-next';
+    document.getElementById('btnNext').onclick = function() { avancarEtapa(); };
+  }
+  
+  renderizarProgresso();
+}
+
+function marcarResposta(campo, valor) {
+  if (!processoAtual) {
+    mostrarStatus('Crie ou carregue um processo primeiro!', 'error');
+    return;
+  }
+  if (!processoAtual.dados) processoAtual.dados = {};
+  processoAtual.dados[campo] = valor;
+  mostrarStatus(`Resposta registrada: ${campo} = ${valor}`, 'info');
+  renderizarEtapa();
+}
+
+function salvarCampoExtra(campo, valor) {
+  if (!processoAtual) return;
+  if (!processoAtual.dados) processoAtual.dados = {};
+  processoAtual.dados[campo] = valor;
+}
+
+function irParaEtapa(idx) {
+  if (idx < 0 || idx >= getTotalEtapas()) return;
+  if (idx > etapaAtualIndex && !modoEdicao) { 
+    mostrarStatus('Avançe sequencialmente.', 'error'); 
+    return; 
+  }
+  etapaAtualIndex = idx;
+  renderizarEtapa();
+  renderizarHistorico();
+}
+
+function etapaAnterior() {
+  if (etapaAtualIndex > 0) { 
+    etapaAtualIndex--; 
+    renderizarEtapa(); 
+    renderizarHistorico(); 
+  }
+}
+
+// ============================================================
+// AVANÇAR ETAPA
+// ============================================================
+function avancarEtapa() {
+  const etapa = getEtapaAtual();
+  if (!etapa) return;
+  if (processoAtual?.historico?.some(h => h.etapaId === etapa.id)) {
+    mostrarStatus('Esta etapa já foi concluída!', 'info');
+    return;
+  }
+  
+  if (!processoAtual) {
+    mostrarStatus('Crie ou carregue um processo primeiro!', 'error');
+    return;
+  }
+  
+  const respostas = processoAtual.dados || {};
+  
+  if (etapa.id === 1) {
+    // Verificar se todos os itens foram respondidos
+    let todosRespondidos = true;
+    for (const key in SUB_ETAPAS) {
+      const sub = SUB_ETAPAS[key];
+      for (const item of sub.itens) {
+        if (!respostas[item.id]) {
+          todosRespondidos = false;
+          mostrarStatus(`Responda todos os itens da sub-etapa "${sub.nome}"!`, 'error');
+          return;
+        }
+      }
+    }
+    
+    if (!todosRespondidos) return;
+    
+    const result = ETAPA1.processar(respostas);
+    
+    if (!processoAtual.historico) processoAtual.historico = [];
+    processoAtual.historico.push({
+      etapaId: etapa.id,
+      etapaNome: etapa.nome,
+      data: new Date().toLocaleString(),
+      classificacao: result.classificacao,
+      mensagem: result.classificacao === 'Recomenda Avançar' ? 'Recomenda-se avançar para Investigação Confirmatória' : 
+                  (result.classificacao === 'Analisar com Cautela' ? 'Analisar com cautela antes de avançar' : 
+                  'Dados consistentes - não recomenda avançar'),
+      decisao: result.classificacao,
+      respostas: { ...respostas },
+      dados: { ...processoAtual.dados },
+      analise: { conclusao: result.conclusao, encaminhamento: result.encaminhamento },
+      analiseCompleta: result.analise
+    });
+    
+    processoAtual.classificacaoAtual = result.classificacao;
+    processoAtual.etapaAtual = result.proxEtapa;
+    salvarProcesso();
+    
+    if (result.proxEtapa !== null) {
+      const proxIdx = result.proxEtapa - 1;
+      if (proxIdx < getTotalEtapas()) {
+        etapaAtualIndex = proxIdx;
+        renderizarEtapa();
+        renderizarHistorico();
+        renderizarProgresso();
+        mostrarStatus(`✅ ${result.classificacao}! Avançando para: ${getEtapaAtual().nome}`, 'success');
+      }
+    } else {
+      mostrarStatus(`ℹ️ ${result.classificacao}. ${result.justificativa}`, 'info');
+      renderizarEtapa();
+      renderizarHistorico();
+      renderizarProgresso();
+    }
+    return;
+  }
+  
+  // Etapas 2 a 7
+  if (etapa.perguntas) {
+    let todasRespondidas = true;
+    etapa.perguntas.forEach(p => {
+      const el = document.querySelector(`input[name="${p.id}"]:checked`);
+      if (el) respostas[p.id] = el.value;
+      else todasRespondidas = false;
+    });
+    if (!todasRespondidas && etapa.perguntas.length > 0) {
+      mostrarStatus('Responda todas as perguntas!', 'error');
+      return;
+    }
+  }
+  
+  if (!processoAtual.dados) processoAtual.dados = {};
+  Object.assign(processoAtual.dados, respostas);
+  
+  if (etapa.camposExtras) {
+    etapa.camposExtras.forEach(c => {
+      const el = document.getElementById(`campo_${c.id}`);
+      if (el) processoAtual.dados[c.id] = el.value;
+    });
+  }
+  
+  let decisao = null, classificacao = null, mensagem = '', proxEtapa = null;
+  
+  if (etapa.decisao.auto) {
+    classificacao = etapa.decisao.auto.class;
+    mensagem = etapa.decisao.auto.msg;
+    proxEtapa = etapa.decisao.auto.prox;
+    decisao = 'Automático';
+  } else if (etapa.decisao.campo) {
+    const resp = respostas[etapa.decisao.campo];
+    if (resp === 'Sim' && etapa.decisao.sim) {
+      classificacao = etapa.decisao.sim.class;
+      mensagem = etapa.decisao.sim.msg;
+      proxEtapa = etapa.decisao.sim.prox;
+      decisao = 'Sim';
+    } else if (resp === 'Não' && etapa.decisao.nao) {
+      if (etapa.decisao.nao.campo2) {
+        const resp2 = respostas[etapa.decisao.nao.campo2];
+        if (resp2 === 'Sim' && etapa.decisao.nao.sim) {
+          classificacao = etapa.decisao.nao.sim.class;
+          mensagem = etapa.decisao.nao.sim.msg;
+          proxEtapa = etapa.decisao.nao.sim.prox;
+          decisao = 'Sim (fase livre)';
+        } else if (resp2 === 'Não' && etapa.decisao.nao.nao) {
+          classificacao = etapa.decisao.nao.nao.class;
+          mensagem = etapa.decisao.nao.nao.msg;
+          proxEtapa = etapa.decisao.nao.nao.prox;
+          decisao = 'Não';
+        }
+      } else {
+        classificacao = etapa.decisao.nao.class;
+        mensagem = etapa.decisao.nao.msg;
+        proxEtapa = etapa.decisao.nao.prox;
+        decisao = 'Não';
+      }
+    }
+  }
+  
+  if (!classificacao) { mostrarStatus('Erro na decisão.', 'error'); return; }
+  
+  if (!processoAtual.historico) processoAtual.historico = [];
+  processoAtual.historico.push({
+    etapaId: etapa.id,
+    etapaNome: etapa.nome,
+    data: new Date().toLocaleString(),
+    classificacao: classificacao,
+    mensagem: mensagem,
+    decisao: decisao,
+    respostas: { ...respostas },
+    dados: { ...processoAtual.dados }
+  });
+  
+  processoAtual.classificacaoAtual = classificacao;
+  processoAtual.etapaAtual = proxEtapa;
+  salvarProcesso();
+  
+  mostrarStatus(`✅ ${mensagem}`, 'success');
+  
+  if (proxEtapa === null) {
+    processoAtual.status = 'concluido';
+    salvarProcesso();
+    document.getElementById('btnNext').disabled = true;
+    document.getElementById('btnNext').textContent = 'Concluído ✓';
+    renderizarHistorico();
+    renderizarProgresso();
+    mostrarStatus('🎉 PROCESSO CONCLUÍDO!', 'success');
+    return;
+  }
+  
+  const proxIdx = proxEtapa - 1;
+  if (proxIdx < getTotalEtapas()) {
+    etapaAtualIndex = proxIdx;
+    renderizarEtapa();
+    renderizarHistorico();
+    renderizarProgresso();
+    mostrarStatus(`Avançando para: ${getEtapaAtual().nome}`, 'info');
+  }
+}
+
+// ============================================================
+// REPROCESSAR ETAPA
+// ============================================================
+function reprocessarEtapa() {
+  if (!modoEdicao || !etapaEditando) {
+    mostrarStatus('Nenhuma etapa em edição.', 'error');
+    return;
+  }
+  
+  const etapa = getEtapaAtual();
+  if (!etapa) return;
+  
+  const respostas = processoAtual.dados || {};
+  
+  if (etapa.id === 1) {
+    let todosRespondidos = true;
+    for (const key in SUB_ETAPAS) {
+      const sub = SUB_ETAPAS[key];
+      for (const item of sub.itens) {
+        if (!respostas[item.id]) {
+          todosRespondidos = false;
+          mostrarStatus(`Responda todos os itens da sub-etapa "${sub.nome}"!`, 'error');
+          return;
+        }
+      }
+    }
+    
+    if (!todosRespondidos) return;
+    
+    const result = ETAPA1.processar(respostas);
+    
+    const idxHistorico = processoAtual.historico.findIndex(h => h.etapaId === etapa.id);
+    if (idxHistorico !== -1) {
+      processoAtual.historico.splice(idxHistorico, 1);
+    }
+    
+    processoAtual.historico.push({
+      etapaId: etapa.id,
+      etapaNome: etapa.nome,
+      data: new Date().toLocaleString() + ' (reprocessado)',
+      classificacao: result.classificacao,
+      mensagem: result.classificacao === 'Recomenda Avançar' ? 'Recomenda-se avançar para Investigação Confirmatória' : 
+                  (result.classificacao === 'Analisar com Cautela' ? 'Analisar com cautela antes de avançar' : 
+                  'Dados consistentes - não recomenda avançar'),
+      decisao: result.classificacao,
+      respostas: { ...respostas },
+      dados: { ...processoAtual.dados },
+      analise: { conclusao: result.conclusao, encaminhamento: result.encaminhamento },
+      analiseCompleta: result.analise
+    });
+    
+    processoAtual.classificacaoAtual = result.classificacao;
+    processoAtual.etapaAtual = result.proxEtapa;
+    processoAtual.historico.sort((a, b) => a.etapaId - b.etapaId);
+    
+    if (processoAtual.status === 'concluido') {
+      processoAtual.status = 'andamento';
+      document.getElementById('processoStatus').className = 'status-badge in-progress';
+      document.getElementById('processoStatus').innerHTML = '<i class="fas fa-spinner"></i> Em andamento';
+    }
+    
+    salvarProcesso();
+    modoEdicao = false;
+    etapaEditando = null;
+    
+    if (result.proxEtapa !== null) {
+      const proxIdx = result.proxEtapa - 1;
+      if (proxIdx < getTotalEtapas()) {
+        etapaAtualIndex = proxIdx;
+      }
+    } else {
+      etapaAtualIndex = 0;
+    }
+    
+    mostrarStatus(`✅ Etapa 1 reprocessada! Classificação: ${result.classificacao}`, 'success');
+    renderizarEtapa();
+    renderizarHistorico();
+    renderizarProgresso();
+    document.getElementById('btnNext').disabled = false;
+    document.getElementById('btnNext').textContent = 'Concluir Etapa →';
+    document.getElementById('btnNext').className = 'btn-step btn-next';
+    document.getElementById('btnNext').onclick = function() { avancarEtapa(); };
+    return;
+  }
+  
+  // Etapas 2 a 7
+  if (etapa.perguntas) {
+    let todasRespondidas = true;
+    etapa.perguntas.forEach(p => {
+      const el = document.querySelector(`input[name="${p.id}"]:checked`);
+      if (el) respostas[p.id] = el.value;
+      else todasRespondidas = false;
+    });
+    if (!todasRespondidas && etapa.perguntas.length > 0) {
+      mostrarStatus('Responda todas as perguntas!', 'error');
+      return;
+    }
+  }
+  
+  if (!processoAtual.dados) processoAtual.dados = {};
+  Object.assign(processoAtual.dados, respostas);
+  
+  if (etapa.camposExtras) {
+    etapa.camposExtras.forEach(c => {
+      const el = document.getElementById(`campo_${c.id}`);
+      if (el) processoAtual.dados[c.id] = el.value;
+    });
+  }
+  
+  let decisao = null, classificacao = null, mensagem = '', proxEtapa = null;
+  
+  if (etapa.decisao.auto) {
+    classificacao = etapa.decisao.auto.class;
+    mensagem = etapa.decisao.auto.msg;
+    proxEtapa = etapa.decisao.auto.prox;
+    decisao = 'Automático';
+  } else if (etapa.decisao.campo) {
+    const resp = respostas[etapa.decisao.campo];
+    if (resp === 'Sim' && etapa.decisao.sim) {
+      classificacao = etapa.decisao.sim.class;
+      mensagem = etapa.decisao.sim.msg;
+      proxEtapa = etapa.decisao.sim.prox;
+      decisao = 'Sim';
+    } else if (resp === 'Não' && etapa.decisao.nao) {
+      if (etapa.decisao.nao.campo2) {
+        const resp2 = respostas[etapa.decisao.nao.campo2];
+        if (resp2 === 'Sim' && etapa.decisao.nao.sim) {
+          classificacao = etapa.decisao.nao.sim.class;
+          mensagem = etapa.decisao.nao.sim.msg;
+          proxEtapa = etapa.decisao.nao.sim.prox;
+          decisao = 'Sim (fase livre)';
+        } else if (resp2 === 'Não' && etapa.decisao.nao.nao) {
+          classificacao = etapa.decisao.nao.nao.class;
+          mensagem = etapa.decisao.nao.nao.msg;
+          proxEtapa = etapa.decisao.nao.nao.prox;
+          decisao = 'Não';
+        }
+      } else {
+        classificacao = etapa.decisao.nao.class;
+        mensagem = etapa.decisao.nao.msg;
+        proxEtapa = etapa.decisao.nao.prox;
+        decisao = 'Não';
+      }
+    }
+  }
+  
+  if (!classificacao) { mostrarStatus('Erro na decisão.', 'error'); return; }
+  
+  const idxHistorico = processoAtual.historico.findIndex(h => h.etapaId === etapa.id);
+  if (idxHistorico !== -1) {
+    processoAtual.historico.splice(idxHistorico, 1);
+  }
+  
+  processoAtual.historico.push({
+    etapaId: etapa.id,
+    etapaNome: etapa.nome,
+    data: new Date().toLocaleString() + ' (reprocessado)',
+    classificacao: classificacao,
+    mensagem: mensagem,
+    decisao: decisao,
+    respostas: { ...respostas },
+    dados: { ...processoAtual.dados }
+  });
+  
+  processoAtual.historico.sort((a, b) => a.etapaId - b.etapaId);
+  processoAtual.classificacaoAtual = classificacao;
+  processoAtual.etapaAtual = proxEtapa;
+  
+  if (processoAtual.status === 'concluido') {
+    processoAtual.status = 'andamento';
+    document.getElementById('processoStatus').className = 'status-badge in-progress';
+    document.getElementById('processoStatus').innerHTML = '<i class="fas fa-spinner"></i> Em andamento';
+  }
+  
+  salvarProcesso();
+  modoEdicao = false;
+  etapaEditando = null;
+  
+  if (proxEtapa !== null) {
+    const proxIdx = proxEtapa - 1;
+    if (proxIdx < getTotalEtapas()) {
+      etapaAtualIndex = proxIdx;
+    }
+  } else {
+    etapaAtualIndex = 0;
+  }
+  
+  mostrarStatus(`✅ Etapa ${etapa.id} reprocessada! Nova classificação: ${classificacao}`, 'success');
+  renderizarEtapa();
+  renderizarHistorico();
+  renderizarProgresso();
+  document.getElementById('btnNext').disabled = false;
+  document.getElementById('btnNext').textContent = 'Avançar Etapa →';
+  document.getElementById('btnNext').className = 'btn-step btn-next';
+  document.getElementById('btnNext').onclick = function() { avancarEtapa(); };
+}
+
+// ============================================================
+// INICIAR EDIÇÃO
+// ============================================================
+function iniciarEdicaoEtapa(etapaId) {
+  if (!processoAtual) {
+    mostrarStatus('Nenhum processo carregado.', 'error');
+    return;
+  }
+  
+  const hist = processoAtual.historico.find(h => h.etapaId === etapaId);
+  if (!hist) {
+    mostrarStatus('Esta etapa não foi concluída ainda.', 'error');
+    return;
+  }
+  
+  modoEdicao = true;
+  etapaEditando = etapaId;
+  
+  if (hist.respostas) {
+    if (!processoAtual.dados) processoAtual.dados = {};
+    Object.assign(processoAtual.dados, hist.respostas);
+  }
+  
+  const idx = etapaId - 1;
+  if (idx >= 0 && idx < getTotalEtapas()) {
+    etapaAtualIndex = idx;
+    renderizarEtapa();
+    renderizarHistorico();
+    renderizarProgresso();
+    const etapa = getEtapaAtual();
+    mostrarStatus(`Editando etapa ${etapaId}: ${etapa.nome}`, 'info');
+  }
+}
+
+// ============================================================
+// HISTÓRICO
+// ============================================================
+function renderizarHistorico() {
+  const container = document.getElementById('historicoContainer');
+  if (!processoAtual?.historico?.length) {
+    container.innerHTML = '<p class="text-muted">Nenhuma etapa concluída ainda.</p>';
+    return;
+  }
+  let html = '';
+  processoAtual.historico.forEach(h => {
+    const classe = h.decisao === 'Recomenda Avançar' ? 'approved' : 
+                   h.decisao === 'Analisar com Cautela' ? 'pending' : 'pending';
+    const isEditing = modoEdicao && etapaEditando === h.etapaId;
+    const analiseStr = h.analiseCompleta ? ` | ${h.analiseCompleta.baixo} Baixo, ${h.analiseCompleta.medio} Médio, ${h.analiseCompleta.alto} Alto` : '';
+    html += `
+      <div class="historico-item" style="${isEditing ? 'border-left-color: #ffc107; background: #fff8e1;' : ''}">
+        <div class="info">
+          <span class="badge-step">${h.etapaId}. ${h.etapaNome}</span>
+          <span class="decision ${classe}">${h.classificacao}</span>
+          <span style="font-size:11px;color:#666;float:right;">${h.data}</span>
+          <br><span style="font-size:12px;">${h.mensagem}</span>${analiseStr}
+          ${h.analise ? `<br><span style="font-size:11px;color:#555;"><i class="fas fa-search"></i> ${h.analise.conclusao.substring(0, 100)}...</span>` : ''}
+          ${isEditing ? ' <span class="badge bg-warning text-dark">EDITANDO</span>' : ''}
+        </div>
+        <div class="actions">
+          <button class="btn-edit-step" onclick="iniciarEdicaoEtapa(${h.etapaId})" ${isEditing ? 'disabled' : ''}>
+            <i class="fas fa-edit"></i> Editar
+          </button>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+// ============================================================
+// SALVAR / CARREGAR
+// ============================================================
+function salvarProcesso() {
+  if (!usuarioAtual || !processoAtual) return;
+  const key = getStorageKey();
+  const dados = localStorage.getItem(key);
+  const todos = dados ? JSON.parse(dados) : {};
+  processoAtual.atualizadoEm = new Date().toISOString();
+  todos[processoAtual.id] = processoAtual;
+  localStorage.setItem(key, JSON.stringify(todos));
+  gacsDoUsuario = todos;
+}
+
+function salvarProgresso() {
+  if (!processoAtual) {
+    const num = document.getElementById('gac_numero').value.trim();
+    if (!num) { mostrarStatus('Informe o número do processo!', 'error'); return; }
+    const ano = getAnoCorrente();
+    const id = `${num}_${ano}`;
+    processoAtual = {
+      id, numero: num, ano,
+      proprietario: document.getElementById('gac_proprietario').value || '',
+      cnpj: document.getElementById('gac_cnpj').value || '',
+      endereco: document.getElementById('gac_endereco').value || '',
+      coordenadas: document.getElementById('gac_coordenadas').value || '',
+      contato: document.getElementById('gac_contato').value || '',
+      municipio: document.getElementById('gac_municipio').value || '',
+      uf: document.getElementById('gac_uf').value || '',
+      atividade: document.getElementById('gac_atividade').value || '',
+      licenca: document.getElementById('gac_licenca').value || '',
+      area_total: document.getElementById('gac_area_total').value || '',
+      area_construida: document.getElementById('gac_area_construida').value || '',
+      perimetro: document.getElementById('gac_perimetro').value || '',
+      topografia: document.getElementById('gac_topografia').value || '',
+      uso_solo: document.getElementById('gac_uso_solo').value || '',
+      zoneamento: document.getElementById('gac_zoneamento').value || '',
+      matricula: document.getElementById('gac_matricula').value || '',
+      rt: document.getElementById('gac_rt').value || '',
+      art: document.getElementById('gac_art').value || '',
+      processo_orig: document.getElementById('gac_processo_orig').value || '',
+      etapaAtual: 1, classificacaoAtual: 'Pendente',
+      dados: {}, historico: [], status: 'andamento',
+      criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString()
+    };
+    salvarProcesso();
+    mostrarStatus('Processo criado e salvo!', 'success');
+    atualizarTitulo();
+    renderizarHistorico();
+    renderizarProgresso();
+    renderizarEtapa();
+    return;
+  }
+  
+  processoAtual.proprietario = document.getElementById('gac_proprietario').value || '';
+  processoAtual.cnpj = document.getElementById('gac_cnpj').value || '';
+  processoAtual.endereco = document.getElementById('gac_endereco').value || '';
+  processoAtual.coordenadas = document.getElementById('gac_coordenadas').value || '';
+  processoAtual.contato = document.getElementById('gac_contato').value || '';
+  processoAtual.municipio = document.getElementById('gac_municipio').value || '';
+  processoAtual.uf = document.getElementById('gac_uf').value || '';
+  processoAtual.atividade = document.getElementById('gac_atividade').value || '';
+  processoAtual.licenca = document.getElementById('gac_licenca').value || '';
+  processoAtual.area_total = document.getElementById('gac_area_total').value || '';
+  processoAtual.area_construida = document.getElementById('gac_area_construida').value || '';
+  processoAtual.perimetro = document.getElementById('gac_perimetro').value || '';
+  processoAtual.topografia = document.getElementById('gac_topografia').value || '';
+  processoAtual.uso_solo = document.getElementById('gac_uso_solo').value || '';
+  processoAtual.zoneamento = document.getElementById('gac_zoneamento').value || '';
+  processoAtual.matricula = document.getElementById('gac_matricula').value || '';
+  processoAtual.rt = document.getElementById('gac_rt').value || '';
+  processoAtual.art = document.getElementById('gac_art').value || '';
+  processoAtual.processo_orig = document.getElementById('gac_processo_orig').value || '';
+  
+  salvarProcesso();
+  mostrarStatus('Progresso salvo!', 'success');
+}
+
+function carregarProcesso(id) {
+  const key = getStorageKey();
+  const dados = localStorage.getItem(key);
+  const todos = dados ? JSON.parse(dados) : {};
+  const dadosProc = todos[id];
+  if (!dadosProc) { mostrarStatus('Processo não encontrado!', 'error'); return; }
+  
+  processoAtual = dadosProc;
+  document.getElementById('gac_numero').value = dadosProc.numero || '';
+  document.getElementById('gac_proprietario').value = dadosProc.proprietario || '';
+  document.getElementById('gac_cnpj').value = dadosProc.cnpj || '';
+  document.getElementById('gac_endereco').value = dadosProc.endereco || '';
+  document.getElementById('gac_coordenadas').value = dadosProc.coordenadas || '';
+  document.getElementById('gac_contato').value = dadosProc.contato || '';
+  document.getElementById('gac_municipio').value = dadosProc.municipio || '';
+  document.getElementById('gac_uf').value = dadosProc.uf || '';
+  document.getElementById('gac_atividade').value = dadosProc.atividade || '';
+  document.getElementById('gac_licenca').value = dadosProc.licenca || '';
+  document.getElementById('gac_area_total').value = dadosProc.area_total || '';
+  document.getElementById('gac_area_construida').value = dadosProc.area_construida || '';
+  document.getElementById('gac_perimetro').value = dadosProc.perimetro || '';
+  document.getElementById('gac_topografia').value = dadosProc.topografia || '';
+  document.getElementById('gac_uso_solo').value = dadosProc.uso_solo || '';
+  document.getElementById('gac_zoneamento').value = dadosProc.zoneamento || '';
+  document.getElementById('gac_matricula').value = dadosProc.matricula || '';
+  document.getElementById('gac_rt').value = dadosProc.rt || '';
+  document.getElementById('gac_art').value = dadosProc.art || '';
+  document.getElementById('gac_processo_orig').value = dadosProc.processo_orig || '';
+  
+  document.getElementById('anoDisplay').textContent = getAnoCorrente();
+  
+  const idx = dadosProc.etapaAtual ? dadosProc.etapaAtual - 1 : 0;
+  etapaAtualIndex = idx >= 0 && idx < getTotalEtapas() ? idx : 0;
+  
+  modoEdicao = false;
+  etapaEditando = null;
+  
+  atualizarTitulo();
+  renderizarProgresso();
+  renderizarEtapa();
+  renderizarHistorico();
+  document.getElementById('processoStatus').className = `status-badge ${dadosProc.status === 'concluido' ? 'done' : 'in-progress'}`;
+  document.getElementById('processoStatus').innerHTML = dadosProc.status === 'concluido' ? '<i class="fas fa-check-circle"></i> Concluído' : '<i class="fas fa-spinner"></i> Em andamento';
+  if (dadosProc.status === 'concluido') { document.getElementById('btnNext').disabled = true; document.getElementById('btnNext').textContent = 'Concluído ✓'; }
+  mostrarStatus(`Processo ${id} carregado!`, 'success');
+  fecharLista();
+}
+
+function listarMeusGACs() {
+  document.getElementById('listaModal').style.display = 'flex';
+  const container = document.getElementById('listaContainer');
+  const key = getStorageKey();
+  const dados = localStorage.getItem(key);
+  const todos = dados ? JSON.parse(dados) : {};
+  const ids = Object.keys(todos);
+  if (!ids.length) { container.innerHTML = '<p class="text-muted">Nenhum processo salvo.</p>'; return; }
+  let html = '';
+  ids.forEach(id => {
+    const p = todos[id];
+    html += `
+      <div class="gac-item">
+        <div><strong>${id}</strong> - ${p.proprietario || 'Sem proprietário'}<br>
+        <small>Etapa: ${p.etapaAtual || 'N/A'} | Classificação: ${p.classificacaoAtual || 'Pendente'}</small>
+        <span class="badge bg-${p.status === 'concluido' ? 'success' : 'warning'}">${p.status === 'concluido' ? 'Concluído' : 'Em andamento'}</span>
+        <small class="text-muted"> ${new Date(p.atualizadoEm).toLocaleString()}</small></div>
+        <div class="gac-actions">
+          <button class="btn btn-sm btn-primary" onclick="carregarProcesso('${id}')"><i class="fas fa-edit"></i> Abrir</button>
+          <button class="btn btn-sm btn-danger" onclick="excluirProcesso('${id}')"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function excluirProcesso(id) {
+  if (!confirm(`Excluir ${id}?`)) return;
+  const key = getStorageKey();
+  const dados = localStorage.getItem(key);
+  const todos = dados ? JSON.parse(dados) : {};
+  delete todos[id];
+  localStorage.setItem(key, JSON.stringify(todos));
+  gacsDoUsuario = todos;
+  mostrarStatus(`Processo ${id} excluído.`);
+  listarMeusGACs();
+}
+
+function fecharLista() { document.getElementById('listaModal').style.display = 'none'; }
+
+function novoProcesso() {
+  if (confirm('Criar novo processo? Dados atuais não salvos serão perdidos.')) {
+    processoAtual = null;
+    etapaAtualIndex = 0;
+    modoEdicao = false;
+    etapaEditando = null;
+    subEtapaAtual = 'entorno';
+    document.querySelectorAll('#mainForm input').forEach(el => { 
+      if (el.id !== 'gac_numero') el.value = ''; 
+    });
+    document.getElementById('processoStatus').className = 'status-badge pending';
+    document.getElementById('processoStatus').innerHTML = '<i class="fas fa-clock"></i> Em andamento';
+    document.getElementById('btnNext').disabled = false;
+    document.getElementById('btnNext').textContent = 'Concluir Etapa →';
+    document.getElementById('btnNext').className = 'btn-step btn-next';
+    document.getElementById('btnNext').onclick = function() { avancarEtapa(); };
+    gerarProximoNumero();
+    renderizarProgresso();
+    renderizarEtapa();
+    renderizarHistorico();
+    mostrarStatus('Novo processo iniciado!');
+  }
+}
+
+// ============================================================
+// GERAR PDF COMPLETO
+// ============================================================
+function gerarPDFCompleto() {
+  const num = document.getElementById('gac_numero').value.trim() || '000';
+  const ano = getAnoCorrente();
+  const proprietario = document.getElementById('gac_proprietario').value || 'Não informado';
+  const municipio = document.getElementById('gac_municipio').value || 'Não informado';
+  const uf = document.getElementById('gac_uf').value || 'PR';
+  const endereco = document.getElementById('gac_endereco').value || 'Não informado';
+  const atividade = document.getElementById('gac_atividade').value || 'Não informada';
+  const rt = document.getElementById('gac_rt').value || 'Não informado';
+  const art = document.getElementById('gac_art').value || 'Não informada';
+  const procOrig = document.getElementById('gac_processo_orig').value || 'Não informado';
+  const classificacaoAtual = processoAtual?.classificacaoAtual || 'Pendente';
+  const statusProcesso = processoAtual?.status || 'andamento';
+  const respostas = processoAtual?.dados || {};
+  
+  try {
+    if (typeof window.jspdf === 'undefined') { mostrarStatus('Erro: jsPDF não carregado', 'error'); return; }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+    const pageWidth = 210, marginLeft = 20, marginRight = 20;
+    let yPos = 40;
+    let paginaAtual = 1;
+    
+    function resetarEstilo() {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(0, 0, 0);
+    }
+    
+    function adicionarCabecalho(titulo) {
+      try {
+        const imgEsq = document.getElementById('logoEsquerda');
+        if (imgEsq && imgEsq.src) {
+          pdf.addImage(imgEsq.src, 'PNG', marginLeft, 5, 28, 22);
+        }
+        const imgDir = document.getElementById('logoDireita');
+        if (imgDir && imgDir.src) {
+          pdf.addImage(imgDir.src, 'PNG', pageWidth - marginRight - 22, 5, 22, 20);
+        }
+      } catch(e) {}
+      
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(14);
+      pdf.setTextColor(0, 51, 102);
+      pdf.text('INSTITUTO ÁGUA E TERRA – IAT', pageWidth/2, 14, { align: 'center' });
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(11);
+      pdf.text('GERÊNCIA DE ÁREAS CONTAMINADAS', pageWidth/2, 21, { align: 'center' });
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(12);
+      pdf.text(titulo || 'INFORMAÇÃO TÉCNICA GAC', pageWidth/2, 30, { align: 'center' });
+      pdf.setDrawColor(0, 51, 102);
+      pdf.setLineWidth(0.4);
+      pdf.line(marginLeft, 35, pageWidth - marginRight, 35);
+      resetarEstilo();
+      yPos = 40;
+    }
+    
+    function adicionarRodape() {
+      pdf.setDrawColor(200,200,200);
+      pdf.setLineWidth(0.2);
+      pdf.line(marginLeft, 275, pageWidth - marginRight, 275);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(100,100,100);
+      pdf.text('IAT - Instituto Água e Terra', marginLeft, 282);
+      pdf.text('Rua Engenheiros Rebouças, 1206 | Rebouças | Curitiba/PR', marginLeft, 287);
+      pdf.text('CEP: 80215.100 | Tel: 41 3213-3700', marginLeft, 292);
+      pdf.text(`Página ${paginaAtual}`, pageWidth - marginRight, 282, { align: 'right' });
+      resetarEstilo();
+    }
+    
+    function verificarPagina(altura) {
+      if (yPos + altura > 270) {
+        adicionarRodape();
+        paginaAtual++;
+        pdf.addPage();
+        adicionarCabecalho(`INFORMAÇÃO TÉCNICA GAC Nº ${num}/${ano} (continuação)`);
+        yPos = 40;
+        resetarEstilo();
+        return true;
+      }
+      return false;
+    }
+    
+    function escreverTitulo(texto) {
+      verificarPagina(12);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(10);
+      pdf.setTextColor(0, 51, 102);
+      pdf.text(texto, marginLeft, yPos);
+      yPos += 8;
+      resetarEstilo();
+    }
+    
+    function escreverTexto(texto, tamanho = 8, cor = [0,0,0]) {
+      verificarPagina(6);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(tamanho);
+      pdf.setTextColor(cor[0], cor[1], cor[2]);
+      const lines = pdf.splitTextToSize(texto, pageWidth - marginLeft - marginRight);
+      for (let l of lines) {
+        verificarPagina(6);
+        pdf.text(l, marginLeft, yPos);
+        yPos += 5.5;
+      }
+      resetarEstilo();
+    }
+    
+    function escreverLinha(label, valor) {
+      verificarPagina(7);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(0,0,0);
+      pdf.text(label + ':', marginLeft, yPos + 4);
+      pdf.setFont('helvetica', 'normal');
+      const valorLines = pdf.splitTextToSize(valor || '', pageWidth - marginLeft - marginRight - 60);
+      pdf.text(valorLines[0], marginLeft + 60, yPos + 4);
+      if (valorLines.length > 1) {
+        valorLines.slice(1).forEach((line, i) => {
+          pdf.text(line, marginLeft + 60, yPos + 4 + (i + 1) * 5);
+        });
+        yPos += (valorLines.length - 1) * 5;
+      }
+      yPos += 7;
+      resetarEstilo();
+    }
+    
+    function escreverTabelaSubEtapa(titulo, itens, respostas) {
+      verificarPagina(15 + itens.length * 5);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(9);
+      pdf.setTextColor(0, 51, 102);
+      pdf.text(titulo, marginLeft, yPos);
+      yPos += 6;
+      resetarEstilo();
+      
+      pdf.setFillColor(230, 240, 250);
+      pdf.rect(marginLeft, yPos - 1, pageWidth - marginLeft - marginRight, 6, 'F');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(7);
+      pdf.setTextColor(0, 51, 102);
+      pdf.text('#', marginLeft + 2, yPos + 4.5);
+      pdf.text('Item', marginLeft + 8, yPos + 4.5);
+      pdf.text('Resposta', marginLeft + 100, yPos + 4.5);
+      yPos += 6;
+      resetarEstilo();
+      
+      let itemNum = 1;
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(0,0,0);
+      
+      for (const item of itens) {
+        const valor = respostas[item.id] || 'Não respondido';
+        const grau = getGrauIncerteza(item, valor);
+        const cor = grau === 'Baixo' ? [40, 167, 69] : grau === 'Médio' ? [255, 193, 7] : grau === 'Alto' ? [220, 53, 69] : [100, 100, 100];
+        
+        verificarPagina(5);
+        const corFundo = itemNum % 2 === 0 ? [248, 248, 248] : null;
+        if (corFundo) {
+          pdf.setFillColor(...corFundo);
+          pdf.rect(marginLeft, yPos - 1, pageWidth - marginLeft - marginRight, 5, 'F');
+        }
+        
+        pdf.text(String(itemNum), marginLeft + 2, yPos + 4);
+        const labelParts = pdf.splitTextToSize(item.label, 85);
+        pdf.text(labelParts[0], marginLeft + 8, yPos + 4);
+        if (labelParts.length > 1) {
+          pdf.text(labelParts[1], marginLeft + 8, yPos + 4 + 4);
+          yPos += 4;
+        }
+        pdf.setTextColor(cor[0], cor[1], cor[2]);
+        pdf.text(valor, marginLeft + 100, yPos + 4);
+        pdf.setTextColor(0, 0, 0);
+        yPos += 5;
+        itemNum++;
+      }
+      
+      yPos += 3;
+      resetarEstilo();
+    }
+    
+    adicionarCabecalho(`INFORMAÇÃO TÉCNICA GAC Nº ${num}/${ano}`);
+    yPos = 40;
+    paginaAtual = 1;
+    resetarEstilo();
+    
+    // 1. DADOS DO PROCESSO
+    escreverTitulo('1. DADOS DO PROCESSO');
+    escreverLinha('Nº do Processo', `${num}/${ano}`);
+    escreverLinha('Proprietário', proprietario);
+    escreverLinha('Endereço', endereco);
+    escreverLinha('Município/UF', `${municipio} - ${uf}`);
+    escreverLinha('Atividade', atividade);
+    escreverLinha('Responsável Técnico', rt);
+    escreverLinha('ART/RRT', art);
+    escreverLinha('Processo Originário', procOrig);
+    yPos += 4;
+    
+    // 2. CLASSIFICAÇÃO
+    escreverTitulo('2. CLASSIFICAÇÃO ATUAL');
+    escreverLinha('Classificação', classificacaoAtual);
+    escreverLinha('Status', statusProcesso === 'concluido' ? 'CONCLUÍDO' : 'EM ANDAMENTO');
+    yPos += 4;
+    
+    // 3. AVALIAÇÃO PRELIMINAR
+    escreverTitulo('3. AVALIAÇÃO PRELIMINAR');
+    yPos += 2;
+    
+    const subEntorno = SUB_ETAPAS.entorno;
+    escreverTabelaSubEtapa('3.1 Avaliação do Entorno (AE)', subEntorno.itens, respostas);
+    
+    const subEmpreendimento = SUB_ETAPAS.empreendimento;
+    escreverTabelaSubEtapa('3.2 Avaliação do Empreendimento (AEmp)', subEmpreendimento.itens, respostas);
+    
+    const subFD = SUB_ETAPAS.fontes_desativadas;
+    escreverTabelaSubEtapa('3.3 Fontes Desativadas (FD)', subFD.itens, respostas);
+    
+    const subFA = SUB_ETAPAS.fontes_ativas;
+    escreverTabelaSubEtapa('3.4 Fontes Ativas (FA)', subFA.itens, respostas);
+    
+    const subCS = SUB_ETAPAS.contaminacao_solo;
+    escreverTabelaSubEtapa('3.5 Contaminação do Solo (CS)', subCS.itens, respostas);
+    
+    const subCA = SUB_ETAPAS.contaminacao_agua;
+    escreverTabelaSubEtapa('3.6 Contaminação da Água (CA)', subCA.itens, respostas);
+    
+    const subMF = SUB_ETAPAS.meio_fisico;
+    escreverTabelaSubEtapa('3.7 Meio Físico (MF)', subMF.itens, respostas);
+    
+    // 4. ANÁLISE E RECOMENDAÇÃO
+    const analise = analisarEtapa1(respostas);
+    escreverTitulo('4. ANÁLISE E RECOMENDAÇÃO');
+    yPos += 2;
+    
+    // Resumo da análise
+    escreverTexto(`Total de itens analisados: ${analise.totalItens}`, 8, [0,0,0]);
+    escreverTexto(`Baixa Incerteza: ${analise.baixo} | Média Incerteza: ${analise.medio} | Alta Incerteza: ${analise.alto}`, 8, [0,0,0]);
+    escreverTexto(`Percentual de itens com incerteza MÉDIA ou ALTA: ${analise.percentualMedioAlto.toFixed(1)}%`, 8, [0,0,0]);
+    yPos += 4;
+    
+    escreverTexto('Recomendação:', 9, [0, 51, 102]);
+    yPos += 2;
+    const corRecomendacao = analise.avancar ? [40, 167, 69] : (analise.percentualMedioAlto > 15 ? [255, 193, 7] : [108, 117, 125]);
+    escreverTexto(analise.recomendacao, 9, corRecomendacao);
+    yPos += 4;
+    escreverTexto('Motivo:', 8, [0, 51, 102]);
+    yPos += 2;
+    const motivoLines = pdf.splitTextToSize(analise.motivo, pageWidth - marginLeft - marginRight);
+    for (const line of motivoLines) {
+      escreverTexto(line, 8, [0,0,0]);
+    }
+    yPos += 4;
+    
+    if (analise.itensCriticosPendentes.length > 0) {
+      escreverTexto('Itens críticos pendentes:', 8, [220, 53, 69]);
+      for (const item of analise.itensCriticosPendentes) {
+        escreverTexto(`• ${item.item} (${item.grau})`, 8, [0,0,0]);
+      }
+      yPos += 4;
+    }
+    
+    // 5. PARECER CONCLUSIVO
+    escreverTitulo('5. PARECER CONCLUSIVO');
+    const dataHoje = new Date().toLocaleDateString('pt-BR');
+    const parecer = `Diante do exposto, após a Avaliação Preliminar baseada na Resolução SEDEST 003/2020, a análise dos ${analise.totalItens} itens avaliados resultou na seguinte recomendação: ${analise.recomendacao}. ${analise.motivo}`;
+    escreverTexto(parecer, 8.5, [0,0,0]);
+    yPos += 7;
+    
+    // 6. ASSINATURAS
+    verificarPagina(25);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(9);
+    pdf.setTextColor(0,0,0);
+    pdf.text(`Curitiba, ${dataHoje}`, pageWidth - marginRight, yPos, { align: 'right' });
+    yPos += 18;
+    
+    pdf.text('_________________________________________', pageWidth/2, yPos, { align: 'center' });
+    yPos += 6;
+    pdf.text('Responsável Técnico pelo Gerenciamento', pageWidth/2, yPos, { align: 'center' });
+    yPos += 14;
+    pdf.text('_________________________________________', pageWidth/2, yPos, { align: 'center' });
+    yPos += 6;
+    pdf.text('Gerência de Áreas Contaminadas - IAT', pageWidth/2, yPos, { align: 'center' });
+    
+    adicionarRodape();
+    const nomeArquivo = `Informacao_Tecnica_GAC_${num}_${ano}.pdf`;
+    pdf.save(nomeArquivo);
+    mostrarStatus('PDF gerado com sucesso!', 'success');
+    
+  } catch(e) {
+    console.error(e);
+    mostrarStatus(`Erro ao gerar PDF: ${e.message}`, 'error');
+  }
+}
+
+// ============================================================
+// INICIAR SESSÃO
+// ============================================================
+function iniciarSessao() {
+  const nome = document.getElementById('localUsername').value.trim();
+  if (!nome) { alert('Digite seu nome.'); return; }
+  usuarioAtual = nome;
+  document.getElementById('authLocalModal').style.display = 'none';
+  document.getElementById('mainForm').style.display = 'block';
+  document.getElementById('userBar').style.display = 'flex';
+  document.getElementById('userNameDisplay').innerHTML = `<i class="fas fa-user-circle"></i> ${nome}`;
+  
+  const key = getStorageKey();
+  const dados = localStorage.getItem(key);
+  gacsDoUsuario = dados ? JSON.parse(dados) : {};
+  
+  document.getElementById('anoDisplay').textContent = getAnoCorrente();
+  processoAtual = null;
+  etapaAtualIndex = 0;
+  modoEdicao = false;
+  etapaEditando = null;
+  subEtapaAtual = 'entorno';
+  renderizarProgresso();
+  renderizarEtapa();
+  renderizarHistorico();
+  gerarProximoNumero();
+  mostrarStatus(`Bem-vindo, ${nome}!`, 'info');
+}
+
+// ============================================================
+// EVENTOS
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (usuarioAtual) {
+    document.getElementById('authLocalModal').style.display = 'none';
+    document.getElementById('mainForm').style.display = 'block';
+    document.getElementById('userBar').style.display = 'flex';
+    document.getElementById('userNameDisplay').innerHTML = `<i class="fas fa-user-circle"></i> ${usuarioAtual}`;
+    const key = getStorageKey();
+    const dados = localStorage.getItem(key);
+    gacsDoUsuario = dados ? JSON.parse(dados) : {};
+    document.getElementById('anoDisplay').textContent = getAnoCorrente();
+    renderizarProgresso();
+    renderizarEtapa();
+    renderizarHistorico();
+  }
+  
+  document.querySelectorAll('#mainForm input').forEach(function(el) {
+    el.addEventListener('change', function() { if (processoAtual) salvarProgresso(); });
+    el.addEventListener('input', function() {
+      if (processoAtual) {
+        clearTimeout(el._saveTimeout);
+        el._saveTimeout = setTimeout(function() { salvarProgresso(); }, 1000);
+      }
+    });
+  });
+  document.getElementById('gac_numero').addEventListener('input', atualizarTitulo);
+});
+
+// Expor globalmente
+window.iniciarSessao = iniciarSessao;
+window.gerarProximoNumero = gerarProximoNumero;
+window.avancarEtapa = avancarEtapa;
+window.etapaAnterior = etapaAnterior;
+window.irParaEtapa = irParaEtapa;
+window.marcarResposta = marcarResposta;
+window.salvarCampoExtra = salvarCampoExtra;
+window.salvarProgresso = salvarProgresso;
+window.gerarPDFCompleto = gerarPDFCompleto;
+window.carregarProcesso = carregarProcesso;
+window.excluirProcesso = excluirProcesso;
+window.listarMeusGACs = listarMeusGACs;
+window.fecharLista = fecharLista;
+window.novoProcesso = novoProcesso;
+window.iniciarEdicaoEtapa = iniciarEdicaoEtapa;
+window.reprocessarEtapa = reprocessarEtapa;
+window.mostrarStatus = mostrarStatus;
+window.mudarSubEtapa = mudarSubEtapa;
+window.salvarRespostaSubEtapa = salvarRespostaSubEtapa;
+</script>
 </body>
 </html>
